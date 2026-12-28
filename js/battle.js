@@ -664,7 +664,7 @@
           if (S.pt > 1.2 && !S.saidHi) { S.saidHi = true; say(ANGEL ? TEXT.angelHi : TEXT.bossHi, 'dragon', 1.6); A.play('roar'); }
           if (S.pt > 2.8 && !S.saidGirlHi && !ANGEL) { S.saidGirlHi = true;   // 隐藏结局里她不说这句，直接献祭
           say(TEXT.girlHi, 'girl', 1.4); }
-          if (ANGEL && S.pt > 4.4) setPhase('sacrifice');   // 镜头不移回去，接着看她献祭
+          if (ANGEL && S.pt > 2.5) setPhase('sacrifice');   // 恶龙说完就接着献祭（镜头不移回去）
           else if (S.pt > 5.4) setPhase('fight');
         }
 
