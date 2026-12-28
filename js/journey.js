@@ -112,7 +112,8 @@
         // 位置取整，人物和背景一起按整像素移动，不会一抖一抖
         let c = Math.round(S.car.x) - Math.round(d.W2 * 0.55);
         const endCam = WALK ? WALK_STOP + 9 - d.W2 : Math.round(HUG_X - d.W2 / 2);   // 到家后：门、雪人、花圃（和停好的车 / 他）都在画面里
-        if (S.endT >= 0) c += (endCam - c) * G.ease.inOut(Math.min(1, (S.t - S.endT) / 1.2));
+        if (S.endT >= 0 && WALK && S.walkCam != null) c = S.walkCam;   // 隐藏结局：镜头跟着他走（在 update 里慢慢移）
+        else if (S.endT >= 0) c += (endCam - c) * G.ease.inOut(Math.min(1, (S.t - S.endT) / 1.2));
         return Math.round(G.clamp(c, 0, WORLD - d.W2));
       }
       return G.clamp(S.cut ? WORLD - d.W2 : Math.round(S.boy.x) - Math.round(d.W2 / 3), 0, WORLD - d.W2);
@@ -208,7 +209,11 @@
         if (e > 3 && !S.glowed) { S.glowed = true; A.play('sparkle'); }
         if (e > 3.2 && !S.saidPlant) { S.saidPlant = true; say('boy', TEXT.walk.plant, 2.8); }
         // 他走回屋、搬椅子出来的时候有脚步声
-        const w = walkerAt(e);
+        const w = walkerAt(e), d0 = dims();
+        // 镜头：他在门口时能看到门，坐下后他在画面偏右但不贴边
+        const tgt = G.clamp(Math.round((w.x ?? DOOR_X) - d0.W2 * 0.6), 24, CHAIR_X + 24 - d0.W2);
+        if (S.walkCam == null) S.walkCam = G.clamp(Math.round(S.car.x) - Math.round(d0.W2 * 0.55), 0, WORLD - d0.W2);
+        S.walkCam += (tgt - S.walkCam) * Math.min(1, dt * 1.5);
         if (w.walk && (S.boy.stepT -= dt) <= 0) { S.boy.stepT = 0.36; A.play('step'); }
         if (e > WT.chairDown && !S.chairDown) { S.chairDown = true; A.play('thud'); }
         if (e > 3 && Math.random() < dt * 3) S.hearts.push({ x: PLANT_X + G.rand(-3, 3), y: gy - 10, vx: G.rand(-4, 4), vy: G.rand(-14, -8), life: 2 });
@@ -233,20 +238,20 @@
       } else if (e > 0.4) G.rect(px - 5, feet - 2, 10, 2, '#6e4630');   // 挖开的小坑
       const sx = x => Math.round((x - cam) * 2);
       const w = e < 0 ? null : walkerAt(e), dg = e < 0 ? null : dogWalk(e);
-      // 椅子放下后：椅背和后腿画在他后面
-      if (e > WT.chairDown) drawChair(sx(CHAIR_X), feet, 'back');
       // 他
-      let hx = bx, hy = feet;
+      let hx = bx;
+      const chairDown = e > WT.chairDown, sit = w && w.sit;
+      if (chairDown) drawChair(sx(CHAIR_X), feet, 'back');   // 椅背和后腿在他后面
       if (!w || !w.hidden) {
         if (w) hx = sx(w.x);
-        const kneel = e > 0.3 && e < 2.4, crying = e < 3.4, sit = w && w.sit;
-        hy = feet + (kneel ? 5 : 0) - (sit ? 6 : 0);
-        ART.drawHero(P.boy, hx, hy, { flip: w ? w.flip : true, walk: w ? w.walk : c.moving, rose: !S.planted, tears: crying, ang: kneel ? -0.12 : 0 });
-        if (w && w.carry) drawChair(hx + (w.flip ? -14 : 14), feet - 10, 'all');   // 搬着椅子
+        const kneel = e > 0.3 && e < 2.4, crying = e < 3.4;
+        if (sit) drawSitting(sx(CHAIR_X), feet);   // 侧身朝左，面朝花圃坐着
+        else ART.drawHero(P.boy, hx, feet + (kneel ? 5 : 0), { flip: w ? w.flip : true, walk: w ? w.walk : c.moving, rose: !S.planted, tears: crying, ang: kneel ? -0.12 : 0 });
+        if (w && w.carry) { const cx = hx + (w.flip ? -18 : 18); drawChair(cx, feet - 3, 'back'); drawChair(cx, feet - 3, 'front'); }   // 搬着椅子
       }
-      if (e > WT.chairDown) drawChair(sx(CHAIR_X), feet, 'front');   // 椅面和前腿挡住他的腿：像坐在椅子上
-      // 小狗（画在他前面一层）
-      if (dg) G.draw(dg.sit ? ART.dog() : ART.dogStand(), sx(dg.x) - (dg.sit ? 9 : 10), feet - (dg.sit ? 17 : 13) + dg.dy, 1, dg.flip);
+      if (chairDown) drawChair(sx(CHAIR_X), feet, 'front');   // 椅面和前腿
+      // 小狗（和之前一样的小柴犬，走路时一蹦一蹦）
+      if (dg) G.draw(ART.dog(), sx(dg.x) - 9, feet - 17 + dg.dy, 1, dg.flip);
       const bx2 = hx;
       for (const h of S.hearts) {
         if (h.life < 0.2 && Math.floor(G.t * 20) % 2) continue;
@@ -262,7 +267,7 @@
     }
     // ---------- 隐藏结局的最后一段：e 是他走到花圃后过了几秒 ----------
     // 种花 → 走回屋里（小狗跟到门口，没进去，在门口打转）→ 2 秒后他搬着椅子出来 → 放在花圃右边 → 面对花圃坐下，小狗坐在他脚边
-    const DOOR_X = 44, CHAIR_X = 120, DOG_SAD_X = 109, DOG_SIT_X = 112;
+    const DOOR_X = 44, CHAIR_X = 120, DOG_SAD_X = 108, DOG_SIT_X = 108;
     const WT = { leave: 6.0, atDoor: 8.6, inside: 8.8, out: 10.8, carryTo: 13.6, chairDown: 13.9, sit: 14.3, end: 15.5 };
     const lerp = (a, b, k) => a + (b - a) * G.clamp(k, 0, 1);
     function walkerAt(e) {
@@ -288,16 +293,28 @@
       if (e < WT.carryTo + 0.4) return { x: lerp(DOOR_X + 4, DOG_SIT_X, (e - WT.out - 0.2) / (WT.carryTo - WT.out + 0.2)), dy: hop, flip: true };   // 跟着他过去
       return { x: DOG_SIT_X, dy: 0, flip: false, sit: e > WT.sit };                                           // 坐在他脚边，和他一起望着花
     }
-    // 椅子（原分辨率，椅背在右边，面朝花圃）；part：'back' 椅背和后腿 / 'front' 椅面和前腿 / 'all'
+    // 木椅子（原分辨率，侧面看，朝左：椅背在右边）。part：'back' 椅背和后腿 / 'front' 椅面和前腿
+    const SEAT = 15;   // 椅面离地高度
     function drawChair(cx, g, part) {
-      if (part !== 'front') {
-        G.rect(cx + 5, g - 26, 2, 26, '#8a5a3c'); G.rect(cx + 3, g - 26, 4, 2, '#a06a46');
-        G.rect(cx + 5, g - 20, 2, 1, '#a06a46'); G.rect(cx + 5, g - 16, 2, 1, '#a06a46');
+      const K = '#3a2418', W = '#a06a46', L = '#c08a5a', H = '#d8a878', D = '#7a4a30', st = g - SEAT;
+      if (part === 'back') {
+        G.rect(cx + 6, g - 38, 6, 38, K); G.rect(cx + 7, g - 37, 4, 37, W); G.rect(cx + 7, g - 37, 1, 37, H);        // 后腿连着椅背
+        G.rect(cx + 4, g - 39, 9, 4, K); G.rect(cx + 5, g - 38, 7, 2, L);                                             // 椅背顶
+        G.rect(cx + 5, g - 30, 3, 2, K); G.rect(cx + 5, g - 23, 3, 2, K);                                             // 椅背横档的截面
+      } else {
+        G.rect(cx - 11, st - 1, 22, 6, K); G.rect(cx - 10, st, 20, 4, L); G.rect(cx - 10, st, 20, 1, H);             // 厚椅面
+        G.rect(cx - 10, st + 4, 6, SEAT - 4, K); G.rect(cx - 9, st + 5, 4, SEAT - 5, D);                              // 前腿
+        G.rect(cx - 4, st + 9, 12, 2, K);                                                                             // 腿之间的横撑
       }
-      if (part !== 'back') {
-        G.rect(cx - 7, g - 12, 14, 3, '#c08a5a'); G.rect(cx - 7, g - 12, 14, 1, '#d8a878');
-        G.rect(cx - 6, g - 9, 2, 9, '#8a5a3c');
-      }
+    }
+    // 他侧身坐在椅子上：上半身用侧面图（去掉腿），大腿平放在椅面上，小腿垂下来
+    function drawSitting(cx, g) {
+      const img = P.boySide, st = g - SEAT, hipX = cx + 2;
+      if (img && img.complete && img.naturalWidth) G.ctx.drawImage(img, 0, 0, 32, 34, hipX - 16, st - 34, 32, 34);
+      const PANT = '#2f2f41', PK = '#1b1a26';
+      G.rect(hipX - 11, st - 6, 12, 6, PK); G.rect(hipX - 10, st - 5, 11, 4, PANT);   // 大腿
+      G.rect(hipX - 12, st - 5, 6, SEAT + 3, PK); G.rect(hipX - 11, st - 4, 4, SEAT + 1, PANT);   // 小腿
+      G.rect(hipX - 15, g - 3, 8, 3, PK); G.rect(hipX - 14, g - 2, 6, 1, '#424257');   // 鞋
     }
     // 小狗的位置：e 是到家后过了几秒。1.8~2.2 秒从门口（x 43）跑到左边，之后绕着两人（中心 HUG_X，半径 18）转圈
     function dogAt(e) {

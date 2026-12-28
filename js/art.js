@@ -29,6 +29,7 @@
     SPR = {
       // 换图后把 v 加 1
       boy: loadImg('assets/hero_boy.png?v=1'),
+      boySide: loadImg('assets/hero_boy_side.png?v=1'),   // 侧面（朝左），隐藏结局里坐着看花
       girl: loadImg('assets/hero_girl.png?v=1'),
       girlBoss: loadImg('assets/hero_girl_boss.png?v=1'),
       girlAngel: loadImg('assets/hero_girl_angel.png?v=1'),
@@ -37,7 +38,7 @@
     };
     return SPR;
   }
-  const ready = img => img && img.complete && img.naturalWidth;
+  const ready = img => img && (img.getContext || (img.complete && img.naturalWidth));
 
   // 在原分辨率上画角色：sx 为中心 x，ground 为脚底 y；o: { flip, dy, walk, ang 以脚底为支点的倾斜, scale, white 受击时变白 }
   function drawHero(img, sx, ground, o = {}) {
@@ -444,7 +445,8 @@
       G.rect(sm - 9, gy - 3, 3, 1, '#5a3d2b'); G.rect(sm - 10, gy - 2, 1, 1, '#5a3d2b');   // 垂下来的手
       G.rect(sm + 6, gy - 1, 4, 1, '#5a3d2b');                                              // 掉在地上的手
       tinyHeart(sm + 10, gy - 3, '#c76a80');                                                // 爱心也掉在地上
-      G.rect(sm + 1, gy - 10, 6, 1, '#1b1433'); G.rect(sm + 3, gy - 13, 4, 3, '#1b1433'); G.rect(sm + 3, gy - 11, 4, 1, '#ff4d6d');   // 歪掉的帽子
+      G.rect(sm - 2, gy - 10, 3, 1, '#1b1433'); G.rect(sm + 1, gy - 11, 3, 1, '#1b1433');   // 帽檐：歪着戴在头上
+      G.rect(sm - 1, gy - 13, 3, 2, '#1b1433'); G.rect(sm, gy - 15, 3, 2, '#1b1433'); G.rect(sm - 1, gy - 12, 3, 1, '#ff4d6d');
       return;
     }
     G.circle(sm, gy - 4, 4, '#ffffff');
