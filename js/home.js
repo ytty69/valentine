@@ -22,13 +22,14 @@
   ];
   // 装备的小图标（顶栏下面的装备栏、拿到时头上冒出来的都用它）
   const ICON_ROWS = {
-    slingshot: ['b.....b', 'b.....b', '.b...b.', '.bwwwb.', '..bbb..', '...b...', '...b...', '...b...'],
-    marbles: ['..kkk..', '...k...', '.kbbbk.', 'kbbwbbk', 'kbbbbbk', 'kbwbbbk', '.kkkkk.'],
-    pan: ['..kkk......', '.kgggk.....', 'kgwggk.....', 'kgggggkhhhh', 'kgggggk....', '.kgggk.....', '..kkk......'],
-    cape: ['..kkkk..', '.kywwyk.', '.krrrrk.', 'krrrrrrk', 'krrrrrrk', 'krrrrrrk', 'krrdrrdk', 'kkkkkkkk'],
+    slingshot: ['.kk.....kk.', 'kbhk...khbk', 'kbhkrrrkhbk', 'kbhk.r.khbk', '.kbhkrkhbk.', '..kbhkhbk..', '...kbhbk...', '....kbk....', '....kbk....', '....kbk....', '....kbk....', '....kkk....'],
+    marbles: ['....kkkk....', '...kwwppk...', '...kwpppk...', '...kpppPk...', '.kkkkPPkkkk.', 'kwwbbkkwwggk', 'kwbbbkkwgggk', 'kbbbBkkgggGk', 'kbbBBkkggGGk', '.kkkk..kkkk.'],
+    pan: ['..kkkkk.......', '.kgggggk......', 'kggdddggk.....', 'kgdddwdgk.....', 'kgdddddgkkkkkk', 'kgdddddgkhhhhk', 'kggdddggkkkkkk', '.kgggggk......', '..kkkkk.......'],
+    cape: ['...kkkkkk...', '..kryyyyrk..', '..krrrrrrk..', '.krrrrrrrrk.', '.krrdrrdrrk.', 'krrrdrrdrrrk', 'krrrdrrdrrrk', 'krrdrrrrdrrk', 'kkrrkrrkrrkk', '..kk.kk.kk..'],
   };
-  const ICON_PAL = { b: '#8a5a3c', w: '#ff4d6d', k: '#1b1433', g: '#4a4a5a', h: '#8a5a3c', r: '#e23b4b', d: '#a8283a', y: '#ffd23f' };
-  const ICON_PAL2 = { marbles: { b: '#5bc0eb', w: '#ffffff' }, pan: { w: '#8a8a9a' }, cape: { w: '#ffd23f' } };
+  const ICON_PAL = { k: '#1b1433', b: '#8a5a3c', h: '#c08a5c', r: '#e23b4b', d: '#a8283a', y: '#ffd23f', w: '#ffffff',
+    p: '#ff8fb3', P: '#d9577f', B: '#2f86c4', g: '#7fe08a', G: '#3aa857', s: '#8a8a9a' };
+  const ICON_PAL2 = { pan: { g: '#6a6a7a', d: '#3a3a48', h: '#8a5a3c' }, marbles: { b: '#6cc6f5' } };
   let iconSpr = null;
   const ICONS = () => iconSpr || (iconSpr = Object.fromEntries(Object.entries(ICON_ROWS).map(([k, rows]) => [k, G.makeSprite(rows, Object.assign({}, ICON_PAL, ICON_PAL2[k] || {}))])));
 
@@ -612,12 +613,12 @@
     // ---------- 角色、按钮、装备栏（原分辨率） ----------
     function drawGearBar() {
       const ic = ICONS();
-      G.rect(0, 17, 12 + GEAR.length * 16, 15, 'rgba(27,20,51,0.75)');
+      G.rect(0, 17, 6 + GEAR.length * 19, 18, 'rgba(27,20,51,0.75)');
       GEAR.forEach((g, i) => {
-        const x = 5 + i * 16, y = 19;
-        G.rect(x, y, 13, 11, '#2e2366');
-        if (S.gear.has(g.id)) { const s = ic[g.id]; G.draw(s, x + Math.round((13 - s.width) / 2), y + Math.round((11 - s.height) / 2)); }
-        else G.text('?', x + 4, y + 2, { color: '#6a5aa0' });
+        const x = 4 + i * 19, y = 19;
+        G.rect(x, y, 17, 14, '#2e2366');
+        if (S.gear.has(g.id)) { const s = ic[g.id]; G.draw(s, x + Math.round((17 - s.width) / 2), y + Math.round((14 - s.height) / 2)); }
+        else G.text('?', x + 6, y + 4, { color: '#6a5aa0' });
       });
     }
 
