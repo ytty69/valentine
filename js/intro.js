@@ -7,7 +7,7 @@
     title: '情人节大冒险',
     caught: '抓到你啦~',
     help: '救命呀！',
-    shout: '放开老婆大人！！',
+    shout: '放开她！！',
   };
   // 字幕 [开始秒, 结束秒, 文字]
   const CAPTIONS = [
