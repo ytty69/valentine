@@ -364,11 +364,13 @@
         const feet = (gy + FEET) * 2, bx = Math.round(b.x);
         ART.drawHero(P.boy, (bx - cam) * 2, feet, { flip: b.flip, dy: hopY('boy'), walk: b.walking, white: S.t - S.ouch < 0.2 });
         drawFogFront(cam, d);
+        // 她站在左边塔顶上（着急地一跳一跳），恶龙在她旁边的城墙前盘旋——放低一点，不会被上面的对话框挡住
         const dxs = (DRAGON_X - cam) * 2;
-        if (dxs > -120 && dxs < G.W + 20) {
-          const dy = (gy - 84) * 2 + Math.round(Math.sin(G.t * 2) * 4), fr = ART.wingFrame(G.t, 7);
-          ART.drawHero(P.girl, dxs + ART.CLAW[0] * 2, dy + ART.CLAW[1] * 2 + 30, { ang: Math.sin(G.t * 3) * 0.1 });
-          G.draw(ART.dragon(fr), dxs, dy, 2);
+        if (dxs > -160 && dxs < G.W + 60) {
+          const gx = (CASTLE_X + 2 - cam) * 2, hop = Math.floor(G.t * 3) % 3 === 0 ? -2 : 0;
+          ART.drawHero(P.girl, gx, (gy - 54) * 2 + 2 + hop, { flip: false });
+          const dy = (gy - 64) * 2 + Math.round(Math.sin(G.t * 2) * 4), fr = ART.wingFrame(G.t, 7);
+          G.draw(ART.dragon(fr), (CASTLE_X + 8 - cam) * 2, dy, 2);
         }
 
         // 还没互动过的东西头上的提示：能升级装备的是金色星光，其他是小爱心
