@@ -532,7 +532,7 @@
   // 爪子在恶龙图里的位置（抓着她的地方）
   const CLAW = [20, 38];
 
-  // 樱花树（按高度缓存；pot=false 时直接种在地上）：一簇簇圆形的花团叠成圆顶，每团左上亮、右下暗，团与团之间有暗色分界
+  // 开花的小树（按高度缓存；pot=false 时直接种在地上）：一簇簇圆形的花团叠成圆顶，每团左上亮、右下暗，团与团之间有暗色分界
   const treeCache = {};
   function blossomTree(h, pot = true) {
     const key = h + (pot ? 'p' : 'g');
@@ -559,7 +559,7 @@
     // 树干：从花冠里伸出来插进盆里
     R(cx - 2, top + 18, 4, py - top - 18, '#5a3d2b'); R(cx - 1, top + 18, 2, py - top - 18, '#8a5a3c'); R(cx - 1, top + 18, 1, py - top - 18, '#a87650');
     const owner = (i, j) => { for (let b = blobs.length - 1; b >= 0; b--) { const [bx, by, br] = blobs[b]; if ((i + 0.5 - bx) ** 2 + (j + 0.5 - by) ** 2 <= br * br) return b; } return -1; };
-    const PAL = ['#7a2244', '#c9487a', '#ec79a2', '#ffa9c4', '#ffe0ea'];
+    const PAL = ['#14482f', '#1f6a43', '#2f8a55', '#4fae6c', '#8fd48a'];   // 和原来花架一样的绿色
     for (let j = 0; j < py; j++) for (let i = 0; i < w; i++) {
       const b = owner(i, j);
       if (b < 0) continue;
@@ -571,12 +571,14 @@
       if (seam) k = 0;
       R(i, j, 1, 1, PAL[k]);
     }
-    // 零星几朵白色小花
-    for (const [dx, dy] of [[-9, 2], [7, -3], [14, 8], [-2, 11], [-16, 13], [5, 18], [-7, 20]]) {
+    // 点缀的小花：粉、红、白几种，和原来花架上的玫瑰一个色系
+    const FL = [['#ff8fb3', '#ffd1dc'], ['#e23b4b', '#ff8fa0'], ['#ffffff', '#ffd23f'], ['#ff4d6d', '#ffb3c6']];
+    [[-9, 2], [7, -3], [14, 8], [-2, 11], [-16, 13], [5, 18], [-7, 20], [-13, 6], [3, 4], [17, 17], [-3, -4], [10, 13]].forEach(([dx, dy], n) => {
       const i = cx + dx, j = top + dy;
-      if (owner(i, j) < 1) continue;
-      R(i, j - 1, 1, 1, '#ffffff'); R(i - 1, j, 3, 1, '#ffffff'); R(i, j + 1, 1, 1, '#ffffff'); R(i, j, 1, 1, '#ffd23f');
-    }
+      if (owner(i, j) < 1) return;
+      const [a, b] = FL[n % FL.length];
+      R(i, j - 1, 1, 1, a); R(i - 1, j, 3, 1, a); R(i, j + 1, 1, 1, a); R(i, j, 1, 1, b);
+    });
     return (treeCache[key] = c);
   }
 

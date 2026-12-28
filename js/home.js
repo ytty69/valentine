@@ -371,7 +371,7 @@
       for (let i = 0; i < 6; i++) {
         const p = (G.t * 0.18 + i / 6) % 1, px = X(TREE_X) - 20 + ((i * 13) % 40) + Math.round(Math.sin((p * 6 + i) * 2) * 3);
         const py = gy - th + 14 + Math.round(p * (th - 14));
-        if (py < gy) G.rect(px, py, (i % 2) + 1, 1, i % 3 ? '#ffadc6' : '#ffe0ea');
+        if (py < gy) G.rect(px, py, (i % 2) + 1, 1, i % 3 ? '#ff8fb3' : '#ffffff');
       }
       // 壁炉
       const fx = X(198);
