@@ -297,9 +297,11 @@
           if (S.pt > 1.3) G.text('~ ' + TEXT.title + ' ~', W / 2, 86, { color: '#ffb3c6', align: 'center', shadow: '#1b1433' });
           if (S.pt > 1.5) {
             const on = S.leaving ? Math.floor(G.t * 12) % 2 : blink;
-            if (on) G.text('TAP TO START', W / 2, 112, { color: '#ffffff', align: 'center', shadow: '#1b1433' });
-            G.text('点击开启', W / 2, 132, { color: '#ffd23f', align: 'center', shadow: '#1b1433', wave: true });
-            G.text('解救老婆大人的冒险旅程', W / 2, 148, { color: '#ffd23f', align: 'center', shadow: '#1b1433', wave: true });
+            // 文字放在副标题和他的头顶之间；屏幕矮的时候省掉 TAP TO START，保证不挡住人
+            const y2 = Math.min(148, feet - 60), y1 = y2 - 16, ty = y1 - 20;
+            if (on && ty >= 100) G.text('TAP TO START', W / 2, ty, { color: '#ffffff', align: 'center', shadow: '#1b1433' });
+            G.text('点击开启', W / 2, y1, { color: '#ffd23f', align: 'center', shadow: '#1b1433', wave: true });
+            G.text('解救老婆大人的冒险旅程', W / 2, y2, { color: '#ffd23f', align: 'center', shadow: '#1b1433', wave: true });
           }
         }
       },
