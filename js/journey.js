@@ -90,7 +90,7 @@
     const DRIVE = !!opt.drive;   // 通关后开车回家（自动开，没有操作）
     const WALK = !!opt.walk;     // 隐藏结局：他捧着花一个人走回家
     const AUTO = DRIVE || WALK;
-    const WALK_STOP = 118, PLANT_X = 102;   // 他停下的位置、种花的位置（院子里雪人右边的小花圃）
+    const WALK_STOP = 106, PLANT_X = 102;   // 他停下的位置（跪在花圃里，手正好在种花的地方）、种花的位置
     const CAR_STOP = 114;        // 车停在花圃右边的空地上（不挡花圃）
     const HUG_X = 62;            // 好结局：两人在这里拥抱，最后画面以这里为中心
     const A = G.audio, ART = G.ART, P = ART.sprites(), UI = G.UI, GAME = G.GAME;
@@ -268,7 +268,7 @@
     }
     // ---------- 隐藏结局的最后一段：e 是他走到花圃后过了几秒 ----------
     // 种花 → 走回屋里（小狗跟到门口，没进去，在门口打转）→ 2 秒后他搬着椅子出来 → 放在花圃右边 → 面对花圃坐下，小狗坐在他脚边
-    const DOOR_X = 44, CHAIR_X = 120, DOG_SAD_X = 108, DOG_SIT_X = 111;
+    const DOOR_X = 44, CHAIR_X = 120, DOG_SAD_X = 115, DOG_SIT_X = 111;
     const WT = { leave: 6.0, atDoor: 8.6, inside: 8.8, out: 10.8, carryTo: 13.6, chairDown: 13.9, sit: 14.3, end: 15.5 };
     const lerp = (a, b, k) => a + (b - a) * G.clamp(k, 0, 1);
     function walkerAt(e) {
@@ -570,10 +570,10 @@
           const de = S.endT >= 0 ? S.t - S.endT : -1;
           ART.drawHouse(cam, gy, (DRIVE && de > 1.6 && de < 2.7) || (WALK && ((de > 0.3 && de < 1.4) || (de > WT.atDoor - 0.2 && de < WT.inside + 0.4) || (de > WT.out - 0.3 && de < WT.out + 0.5))), WALK);   // 结局：门开一下，小狗跑出来；隐藏结局里雪人化了一半
           // 院子里的小花圃：一块土 + 白色小围栏
-          const fx = 92 - cam;
-          G.rect(fx, gy + 1, 21, 3, '#6e4630'); G.rect(fx, gy + 1, 21, 1, '#8a5a3c');
-          G.rect(fx - 1, gy - 2, 23, 1, '#ffffff');
-          for (let i = 0; i <= 20; i += 4) { G.rect(fx + i - 1, gy - 4, 2, 7, '#ffffff'); G.rect(fx + i - 1, gy + 2, 2, 1, '#d8c8d8'); }
+          const fx = 94 - cam;
+          G.rect(fx, gy + 1, 17, 3, '#6e4630'); G.rect(fx, gy + 1, 17, 1, '#8a5a3c');
+          G.rect(fx - 1, gy - 2, 19, 1, '#ffffff');
+          for (let i = 0; i <= 16; i += 4) { G.rect(fx + i - 1, gy - 4, 2, 7, '#ffffff'); G.rect(fx + i - 1, gy + 2, 2, 1, '#d8c8d8'); }
         }
         drawCastle(cam, gy);
         drawProps(cam, gy);
