@@ -831,7 +831,6 @@
           ART.logo('HAPPY', drop(3.5, 44), '#ff4d6d', 3, '#ffb3c6');
           ART.logo("VALENTINE'S", drop(3.75, 74), '#ffffff', 2, '#ffd1dc');
           if (S.pt > 4.6) G.text(TEXT.end, G.W / 2, 100, { color: '#ffb3c6', align: 'center', shadow: '#1b1433' });
-          if (S.pt > 5.6 && blink) G.text(TEXT.restart, G.W / 2, G.H - 30, { color: '#ffffff', align: 'center', shadow: '#1b1433' });
         }
         if (S.phase === 'lose') {
           ctx.fillStyle = 'rgba(20,8,30,0.5)';
@@ -849,7 +848,7 @@
           return;
         }
         if (S.phase === 'lose' && S.pt > 1.2) { A.play('blip'); G.transition(() => G.Battle(floor)); return; }
-        if (S.phase === 'win' && S.pt > 5.6) { A.play('coin'); G.transition(() => G.Intro()); return; }
+        if (S.phase === 'win') return;   // 通关后停在结局画面，点了也不跳走
         const k = hitBtn(x, y);
         if (k) { S.hold[id] = k; if (k === 'J') S.jumpBuf = 0.12; }
       },
