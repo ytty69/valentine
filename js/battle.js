@@ -616,7 +616,7 @@
       G.draw(A.muted ? G.SPR.soundOff : G.SPR.soundOn, G.W - 66, 19);
     }
 
-    A.startBgm('battle');
+    A.startBgm(ANGEL ? 'sorrow' : 'battle');   // 隐藏结局用悲伤一点的战斗曲
     if (BOSS) A.play('roar');
 
     const scene = {

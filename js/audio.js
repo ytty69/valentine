@@ -223,10 +223,28 @@
       chords: 'AFGEAFGE',
       drive: true,
     },
+    // sorrow：隐藏结局（她献祭成天使）时的战斗曲——慢一点的 D 小调，旋律往下走，底下铺一层长音
+    sorrow: {
+      bpm: 126,
+      melody: [
+        [74, 3], [72, 1], [74, 2], [77, 2],
+        [77, 3], [76, 1], [74, 4],
+        [72, 2], [74, 2], [76, 2], [79, 2],
+        [76, 6], [73, 2],
+        [74, 2], [77, 2], [81, 3], [79, 1],
+        [77, 2], [76, 2], [74, 4],
+        [76, 2], [72, 2], [74, 2], [76, 2],
+        [73, 4], [69, 4],
+      ],
+      chords: 'DbCMDbCM',
+      drive: true,
+      pad: true,
+    },
   };
   // 每个和弦：[根音, 五音]（低音）和分解和弦用的三个音
-  const BASS = { C: [48, 55], A: [45, 52], F: [41, 48], G: [43, 50], E: [40, 47] };
-  const ARP = { C: [60, 64, 67], A: [57, 60, 64], F: [57, 60, 65], G: [55, 59, 62], E: [56, 59, 64] };
+  // D：D 小调；b：降 B 大调；M：A 大调（小调里的属和弦）
+  const BASS = { C: [48, 55], A: [45, 52], F: [41, 48], G: [43, 50], E: [40, 47], D: [38, 45], b: [46, 53], M: [45, 52] };
+  const ARP = { C: [60, 64, 67], A: [57, 60, 64], F: [57, 60, 65], G: [55, 59, 62], E: [56, 59, 64], D: [62, 65, 69], b: [58, 62, 65], M: [57, 61, 64] };
   for (const k in TUNES) {
     const tu = TUNES[k];
     tu.lead = [];
@@ -240,7 +258,10 @@
   function playStep(i, t) {
     const bus = A.bgmBus, ch = tune.chords[i >> 3], L = tune.lead[i], ST = tune.step;
     if (tune.drive) {
+      // 长音铺底：每个和弦开头按住三个音
+      if (tune.pad && i % 8 === 0) ARP[ch].forEach(m => tone({ t, type: 'sine', f: mf(m), dur: ST * 7.6, vol: 0.04, bus }));
       if (L) tone({ t, f: mf(L[0]), dur: ST * L[1] * 0.8, vol: 0.09, bus });
+      if (L && tune.pad) tone({ t, type: 'triangle', f: mf(L[0] - 12), dur: ST * L[1] * 0.85, vol: 0.08, bus });
       tone({ t, type: 'triangle', f: mf(BASS[ch][i % 2 ? 1 : 0]), dur: ST * 0.9, vol: 0.3, bus });
       noise({ t, dur: 0.02, f: 8000, filter: 'highpass', vol: i % 2 ? 0.05 : 0.1, bus });
       if (i % 4 === 0) tone({ t, type: 'sine', f: 150, f2: 40, dur: 0.12, vol: 0.45, bus });
@@ -264,7 +285,7 @@
     }
   }
 
-  // name：'love' | 'battle'；正在放别的曲子时直接切换
+  // name：'love' | 'battle' | 'sorrow'；正在放别的曲子时直接切换
   A.startBgm = (name = 'love') => {
     if (!A.ctx) return;
     if (A.bgmOn && tune === TUNES[name]) return;
