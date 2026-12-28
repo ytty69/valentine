@@ -209,6 +209,13 @@
       noise({ dur: 0.09, f: 1800, f2: 300, vol: 0.5 });
       tone({ f: 150, f2: 70, dur: 0.1, vol: 0.18 });
     },
+    // 木椅子轻轻放在地上：两条椅腿先后落地的「咚、哒」两声木头响
+    chair() {
+      [0, 0.07].forEach((at, i) => {
+        tone({ type: 'triangle', f: i ? 330 : 240, f2: i ? 200 : 150, dur: 0.07, at, vol: 0.28 });
+        noise({ dur: 0.04, f: 1600, filter: 'bandpass', at, vol: 0.25 });
+      });
+    },
     thud() {
       noise({ dur: 0.6, f: 900, f2: 50, vol: 0.6 });
       tone({ type: 'sine', f: 90, f2: 30, dur: 0.5, vol: 0.5 });

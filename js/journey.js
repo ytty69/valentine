@@ -217,7 +217,7 @@
         // 他走回屋、搬椅子出来的时候有脚步声
         const w = walkerAt(e);
         if (w.walk && (S.boy.stepT -= dt) <= 0) { S.boy.stepT = 0.36; A.play('step'); }
-        if (e > WT.chairDown && !S.chairDown) { S.chairDown = true; A.play('thud'); }
+        if (e > WT.chairDown && !S.chairDown) { S.chairDown = true; A.play('chair'); }
         if (e > 3 && Math.random() < dt * 3) S.hearts.push({ x: PLANT_X + G.rand(-3, 3), y: gy - 10, vx: G.rand(-4, 4), vy: G.rand(-14, -8), life: 2 });
       } else {
         const e = S.t - S.endT;
