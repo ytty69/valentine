@@ -65,7 +65,7 @@
     c.restore();
   }
 
-  // 红色敞篷跑车（车头朝左）。x：车头，y：地面；riders(dy) 在座椅和车身之间画坐在车里的人
+  // 灰色敞篷跑车（车头朝左）。x：车头，y：地面；riders(dy) 在座椅和车身之间画坐在车里的人
   function drawCar(x, y, t, moving, riders) {
     const dy = moving && Math.floor(t * 12) % 2 ? -1 : 0;
     const R = (a, b, w, h, col) => G.rect(Math.round(x + a), Math.round(y + b + dy), w, h, col);
@@ -77,18 +77,18 @@
     for (let j = 0; j < 8; j++) R(14 + (j >> 1), -16 - j, 2, 1, j === 7 ? '#3a3040' : '#a8e4fa');
     R(13, -16, 1, 1, '#3a3040');
     // 车身
-    R(-2, -12, 3, 5, '#c0182f');
-    R(0, -16, 64, 9, '#d81e3a');
-    R(54, -19, 10, 3, '#d81e3a'); R(54, -19, 10, 1, '#ff6b7a');
-    R(0, -16, 54, 1, '#ff6b7a'); R(2, -13, 60, 1, '#ff8a96');
-    R(0, -8, 64, 1, '#8a0f22');
-    R(32, -15, 1, 7, '#a0142c'); R(35, -13, 3, 1, '#ffd1dc');
-    R(16, -19, 3, 3, '#d81e3a');                       // 后视镜
+    R(-2, -12, 3, 5, '#6a6e78');
+    R(0, -16, 64, 9, '#8a8f99');
+    R(54, -19, 10, 3, '#8a8f99'); R(54, -19, 10, 1, '#c4c8d0');
+    R(0, -16, 54, 1, '#c4c8d0'); R(2, -13, 60, 1, '#b0b4bc');
+    R(0, -8, 64, 1, '#4a4e58');
+    R(32, -15, 1, 7, '#5e626c'); R(35, -13, 3, 1, '#e8eaee');
+    R(16, -19, 3, 3, '#8a8f99');                       // 后视镜
     R(-2, -14, 3, 2, '#fff6b0');                       // 车灯
-    R(62, -17, 2, 3, '#ff9f1c');                       // 尾灯
+    R(62, -17, 2, 3, '#ff4d4d');                       // 尾灯
     // 轮子（转起来）
     for (const wx of [12, 50]) {
-      G.circle(Math.round(x + wx), Math.round(y - 7 + dy), 7, '#5a0a18');
+      G.circle(Math.round(x + wx), Math.round(y - 7 + dy), 7, '#3a3c44');
       G.circle(Math.round(x + wx), Math.round(y - 6), 6, '#1b1433');
       G.circle(Math.round(x + wx), Math.round(y - 6), 3, '#c8c0d0');
       const a = -t * (moving ? 14 : 0);

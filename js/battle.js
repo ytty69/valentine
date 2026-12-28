@@ -30,10 +30,10 @@
     chests: {
       glasses: '发现一副墨镜！\n戴上试试~',
       flowers: '发现一束玫瑰花！\n送给老婆大人~',
-      key: '发现一把车钥匙！\n是保时捷的！',
+      key: '发现一把车钥匙！\n门口停着一辆跑车~',
     },
-    chestSay: { glasses: '好帅呀！', flowers: '好香呀~', key: '哇！保时捷！' },
-    allFound: '宝箱都找到啦！\n开着保时捷回家吧~',
+    chestSay: { glasses: '好帅呀！', flowers: '好香呀~', key: '哇！有车坐啦！' },
+    allFound: '宝箱都找到啦！\n开车回家吧~',
     exit: '出口',
     chestCount: '宝箱',
     lose: '被打倒了…',
