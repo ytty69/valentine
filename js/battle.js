@@ -40,6 +40,13 @@
     angelSay: '老公，这次换我保护你',
     skill: '隐藏技能「献祭」',
     noSpecial: '特殊道具失效了…',
+    shieldTip: ['天使护罩', '挡住火焰，弹开小怪'],
+    // 隐藏结局里恶龙的台词：发现攻击都没用
+    angelHi: '又来送死吗？',
+    fireBlocked: '什么？！\n我的火焰没用了？！',
+    angelFlush: '可恶的护罩！',
+    angelSummon: '火不行就上小鬼！',
+    impBlocked: '连小鬼也没用？！',
     farewell: '老公，要好好的哦',
     cry: '老婆……',
     lose: '被打倒了…',
@@ -259,7 +266,7 @@
       if (S.camp > 1) {
         S.camp = 0;
         A.play('roar');
-        say(TEXT.flush, 'dragon', 1.6);
+        say(ANGEL ? TEXT.angelFlush : TEXT.flush, 'dragon', 1.6);
         S.wave = { n: angry ? 4 : 3, t: 0.5 };
         dr.cd = 2;
         return;
@@ -270,6 +277,7 @@
         // 召唤两只小鬼
         A.play('roar');
         float(TEXT.summon, G.W / 2, 64, '#c08ad8');
+        if (ANGEL && !S.saidSummon) { S.saidSummon = true; S.summonT = S.t; say(TEXT.angelSummon, 'dragon', 1.6); }
         for (const x of [S.cam + G.W * 0.25, S.cam + G.W * 0.55]) {
           const f = Object.assign({ k: 'g', x, y: fy - 60, x0: x, vx: 0, vy: 0, dir: -1, active: true, dead: false, cd: 2, ph: 0, hit: 0 }, FOES.g);
           foes.push(f);
@@ -654,7 +662,7 @@
         }
         if (S.phase === 'bossIntro') {
           // 0~1.2 秒镜头移到右边 → 恶龙说话 → 她喊 → 4.4 秒起镜头移回他 → 开打
-          if (S.pt > 1.2 && !S.saidHi) { S.saidHi = true; say(TEXT.bossHi, 'dragon', 1.6); A.play('roar'); }
+          if (S.pt > 1.2 && !S.saidHi) { S.saidHi = true; say(ANGEL ? TEXT.angelHi : TEXT.bossHi, 'dragon', 1.6); A.play('roar'); }
           if (S.pt > 2.8 && !S.saidGirlHi) { S.saidGirlHi = true; say(TEXT.girlHi, 'girl', 1.4); }
           if (ANGEL && S.pt > 4.4) setPhase('sacrifice');   // 镜头不移回去，接着看她献祭
           else if (S.pt > 5.4) setPhase('fight');
@@ -755,6 +763,7 @@
               const s = Math.sign(dx) || 1;
               if (f.k === 'b') { f.x0 += s * 40; f.dive = 0; }
               else { f.kdir = s; f.knock = 0.35; f.leap = 0; f.vy = -180; f.jcd = 1.2; }
+              if (!S.saidImp && S.phase === 'fight' && S.t - (S.summonT || 0) > 2.2) { S.saidImp = true; say(TEXT.impBlocked, 'dragon', 1.8); }
               if (!f.bounceT || S.t - f.bounceT > 0.3) { f.bounceT = S.t; A.play('blip'); burst(f.x - S.cam, f.y - f.h / 2, 8, ['#ffffff', '#ffd1dc', '#ff8fb3']); }
               continue;
             }
@@ -832,6 +841,7 @@
             if (p > 5.2) {
               S.shield = true; A.play('shield'); A.play('roar');
               burst(boy.x - S.cam, boy.y - 16, 24, ['#ffffff', '#ffd1dc', '#ff8fb3'], 70);
+              float(TEXT.shieldTip[0], G.W / 2, 66, '#fff6d0', 3); float(TEXT.shieldTip[1], G.W / 2, 82, '#ffd1dc', 3);   // 说明护罩的作用
               setPhase('fight');
             }
           }
@@ -958,6 +968,7 @@
           if (S.shield && Math.hypot(f.x - boy.x, f.y - (boy.y - 16)) < 28) {
             f.dead = true; burst(f.x - S.cam, f.y, 8, ['#ffffff', '#ffd1dc', '#ff8fb3']);
             if ((S.shieldSfx = (S.shieldSfx || 0) + 1) % 2) A.play('blip');
+            if (!S.saidBlocked && S.phase === 'fight') { S.saidBlocked = true; say(TEXT.fireBlocked, 'dragon', 2); }
             continue;
           }
           if (Math.abs(f.x - boy.x) < HW + 3 && f.y > boy.y - BH && f.y < boy.y) { f.dead = true; burst(f.x - S.cam, f.y, 8, ['#ff9f1c', '#ffd23f']); hurt(f.x); }
