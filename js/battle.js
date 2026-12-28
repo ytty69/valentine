@@ -4,7 +4,7 @@
    - 掉进岩浆坑：扣 10 点生命，回到掉下去之前站的地方
    - 顶楼：她被关在恶龙身后的笼子里。捡到了特殊道具（小恶魔发箍）时，恶龙只剩 1/10 血会暂停提示使用 →
      她在笼子里变身、从背后偷袭恶龙，打掉当前血量的 8 成 → 恶龙晕倒，他边靠近边射击完成击杀
-   - 打赢：两人抱在一起；被打倒：点击从这一层重来
+   - 打赢：两人抱在一起；被打倒：选「这层重来」（带着进这层时的血量）或「从1楼重来」（满血）
    场景画在一半分辨率的画布上再放大；角色、小怪、恶龙、子弹、文字画在原分辨率上
    调试：?battle=0～3 直接从某一层开始 */
 (function () {
@@ -43,7 +43,8 @@
     farewell: '老公，要好好的哦',
     cry: '老婆……',
     lose: '被打倒了…',
-    retry: '点击从这一层重来',
+    retry: '这层重来',
+    restart: '从1楼重来',
     jump: '跳',
   };
   const DRAGON_HP = 4800;
@@ -362,6 +363,13 @@
       girl.y = boy.y;
     }
 
+    // 被打倒后的两个按钮：这层重来 / 从1楼重来（在1楼时只有一个）
+    const loseBtns = () => {
+      const w = 72, h = 20, y = Math.round(G.H * 0.38) + 22, gap = 8;
+      const list = floor === 0 ? [[TEXT.retry, () => G.Battle(0)]] : [[TEXT.retry, () => G.Battle(floor, hpIn)], [TEXT.restart, () => G.Battle(0)]];
+      const x0 = Math.round((G.W - (list.length * w + (list.length - 1) * gap)) / 2);
+      return list.map(([label, go], i) => ({ label, go, r: [x0 + i * (w + gap), y, w, h] }));
+    };
     const specialBtn = () => { const w = 132, h = 28; return [Math.round((G.W - w) / 2), Math.round(G.H * 0.46), w, h]; };
     function useSpecial() {
       S.specialUsed = true;
@@ -1050,7 +1058,11 @@
           ctx.fillStyle = 'rgba(20,8,30,0.5)';
           ctx.fillRect(0, 30, G.W, G.H - 30);
           G.text(TEXT.lose, G.W / 2, Math.round(G.H * 0.38), { color: '#ffffff', align: 'center', shadow: '#1b1433' });
-          if (S.pt > 1.2 && blink) G.text(TEXT.retry, G.W / 2, Math.round(G.H * 0.38) + 20, { color: '#ffd23f', align: 'center', shadow: '#1b1433' });
+          if (S.pt > 1.2) loseBtns().forEach(({ label, r: [x, y, w, h] }, i) => {
+            G.box(x, y + 2, w, h, i ? '#2a1a4a' : '#7a2a10', '#1b1433');
+            G.box(x, y, w, h, i ? '#5a4a8a' : '#ffb020', '#1b1433');
+            G.text(label, x + w / 2, y + 5, { color: i ? '#ffffff' : '#3a1a08', align: 'center' });
+          });
         }
         D.draw();
         S.cam = camF;
@@ -1064,7 +1076,13 @@
           if (x >= bx - 6 && x < bx + bw + 6 && y >= by - 6 && y < by + bh + 8) useSpecial();
           return;
         }
-        if (S.phase === 'lose' && S.pt > 1.2) { A.play('blip'); G.transition(() => G.Battle(floor, hpIn)); return; }
+        if (S.phase === 'lose') {
+          if (S.pt > 1.2) for (const b of loseBtns()) {
+            const [bx, by, bw, bh] = b.r;
+            if (x >= bx - 3 && x < bx + bw + 3 && y >= by - 4 && y < by + bh + 6) { A.play('blip'); G.transition(b.go); return; }
+          }
+          return;
+        }
         if (S.phase === 'win') return;   // 通关后停在结局画面，点了也不跳走
         const k = hitBtn(x, y);
         if (k) { S.hold[id] = k; if (k === 'J') S.jumpBuf = 0.12; }
