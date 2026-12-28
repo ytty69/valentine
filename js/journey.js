@@ -177,7 +177,7 @@
       later(0.8, () => say('girl', TEXT.drive.girl, 1.4));
       later(2.6, () => say('boy', TEXT.drive.boy));
     } else if (WALK) {
-      A.stopBgm();
+      A.startBgm('mourn');   // 回家的路上：悲伤舒缓的曲子
       S.region = 2; S.regionT = -9;
       later(1.2, () => say('boy', TEXT.walk.start, 2.4));
     } else { A.startBgm('rush'); later(0.5, () => D.open(TEXT.start)); }   // 去城堡的路上：接着放急促的曲子

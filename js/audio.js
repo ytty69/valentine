@@ -257,6 +257,21 @@
       chords: 'AFGEAFGE',
       drive: true,
     },
+    // mourn：隐藏结局他捧着花一个人走回家——很慢的 D 小调八音盒，悲伤舒缓
+    mourn: {
+      bpm: 66,
+      melody: [
+        [74, 4], [72, 2], [69, 2],
+        [70, 6], [69, 2],
+        [69, 2], [72, 2], [77, 4],
+        [76, 6], [72, 2],
+        [74, 3], [76, 1], [77, 2], [74, 2],
+        [70, 4], [74, 4],
+        [73, 4], [76, 2], [73, 2],
+        [74, 8],
+      ],
+      chords: 'DbFCDbMD',
+    },
     // rush：她被恶龙抓走后一直到城堡前（家里、路上）——急促激昂的 A 小调（A - G - F - E 一路往下压，旋律往上冲）
     rush: {
       bpm: 168,
@@ -335,7 +350,7 @@
     }
   }
 
-  // name：'love' | 'rush' | 'battle' | 'sorrow'；正在放别的曲子时直接切换
+  // name：'love' | 'rush' | 'mourn' | 'battle' | 'sorrow'；正在放别的曲子时直接切换
   A.startBgm = (name = 'love') => {
     A.wantBgm = name;
     if (!A.ctx) return;
