@@ -28,6 +28,12 @@
       girl: '出发！',
       end: '~ 情人节快乐 ♥ ~',
     },
+    // 隐藏结局：他捧着她化成的花，哭着走回家，种在家门口
+    walk: {
+      start: '老婆，我们回家…',
+      plant: '老婆，我们到家了',
+      end: '~ 永远爱你 ♥ ~',
+    },
   };
 
   // ================= 布局（世界坐标，半分辨率像素） =================
@@ -81,6 +87,9 @@
 
   G.Journey = function (opt = {}) {
     const DRIVE = !!opt.drive;   // 通关后开车回家（自动开，没有操作）
+    const WALK = !!opt.walk;     // 隐藏结局：他捧着花一个人走回家
+    const AUTO = DRIVE || WALK;
+    const WALK_STOP = 80, PLANT_X = 68;   // 他停下的位置、种花的位置
     const CAR_STOP = 70;         // 车停在家门口右边
     const A = G.audio, ART = G.ART, P = ART.sprites(), UI = G.UI, GAME = G.GAME;
     const S = {
@@ -96,7 +105,7 @@
     let wb = null;
     const dims = () => { const H2 = Math.ceil(G.H / 2); return { W2: G.W / 2, H2, gy: Math.round(H2 * 0.72) }; };
     const camOf = d => {
-      if (DRIVE) {
+      if (AUTO) {
         // 车开在屏幕偏右，前面（左边）的路看得见；到家后镜头移到房子
         let c = S.car.x - d.W2 * 0.55;
         if (S.endT >= 0) c += (0 - c) * G.ease.inOut(Math.min(1, (S.t - S.endT) / 1.2));
@@ -163,19 +172,37 @@
       S.region = 2; S.regionT = 0.3;
       later(0.8, () => say('girl', TEXT.drive.girl, 1.4));
       later(2.6, () => say('boy', TEXT.drive.boy));
+    } else if (WALK) {
+      A.stopBgm();
+      S.region = 2; S.regionT = -9;
+      later(1.2, () => say('boy', TEXT.walk.start, 2.4));
     } else later(0.5, () => D.open(TEXT.start));
 
     // ---------- 开车回家 ----------
     function driveUpdate(dt) {
       const c = S.car, gy = dims().gy;
+      const STOP = WALK ? WALK_STOP : CAR_STOP;
       if (S.endT < 0) {
-        const dist = c.x - CAR_STOP, v = dist > 50 ? 48 : Math.max(5, dist * 0.95);
-        c.x = Math.max(CAR_STOP, c.x - v * dt);
+        const dist = c.x - STOP, v = WALK ? Math.min(40, Math.max(6, dist * 2)) : dist > 50 ? 48 : Math.max(5, dist * 0.95);
+        c.x = Math.max(STOP, c.x - v * dt);
+        if (WALK) {
+          if ((S.boy.stepT -= dt) <= 0) { S.boy.stepT = 0.36; A.play('step'); }
+          if (c.x <= STOP + 0.01) { S.endT = S.t; c.moving = false; }
+          return;
+        }
         // 车尾飘出小爱心
         if ((S.heartT -= dt) <= 0) { S.heartT = 0.2; S.hearts.push({ x: c.x + 32, y: gy - 8, vx: G.rand(6, 16), vy: G.rand(-14, -6), life: 1.2 }); }
         const r = c.x < FOREST ? -1 : c.x < DESERT ? 0 : c.x < CASTLE ? 1 : 2;
         if (r !== S.region) { S.region = r; S.regionT = S.t; }
         if (c.x <= CAR_STOP + 0.01) { S.endT = S.t; c.moving = false; A.play('coin'); }
+      } else if (WALK) {
+        // 跪下挖土 → 种花 → 站起来 → 花发光
+        const e = S.t - S.endT;
+        if (e > 0.4 && e < 1.6 && Math.random() < dt * 14) { part({ x: PLANT_X + G.rand(-3, 3), y: gy + 2, vx: G.rand(-12, 12), vy: G.rand(-26, -10), g: 80, life: 0.6, c: G.pick(['#8a5a3c', '#6e4630', '#5a3d2b']) }); if (Math.random() < 0.3) A.play('step'); }
+        if (e > 1.6 && !S.planted) { S.planted = true; A.play('pop'); }
+        if (e > 3 && !S.glowed) { S.glowed = true; A.play('sparkle'); }
+        if (e > 3.2 && !S.saidPlant) { S.saidPlant = true; say('boy', TEXT.walk.plant, 2.8); }
+        if (e > 3 && Math.random() < dt * 3) S.hearts.push({ x: PLANT_X + G.rand(-3, 3), y: gy - 10, vx: G.rand(-4, 4), vy: G.rand(-14, -8), life: 2 });
       } else {
         const e = S.t - S.endT;
         if (e > 0.3 && !S.jumped) { S.jumped = true; A.play('jump'); }
@@ -184,6 +211,29 @@
       }
       for (const h of S.hearts) { h.x += h.vx * dt; h.y += h.vy * dt; h.life -= dt; }
       S.hearts = S.hearts.filter(h => h.life > 0);
+    }
+    function drawWalk(d, cam) {
+      const { gy } = d, feet = (gy + FEET) * 2, c = S.car, bx = (c.x - cam) * 2, e = S.endT < 0 ? -1 : S.t - S.endT;
+      const px = Math.round((PLANT_X - cam) * 2);
+      // 种下的花：一小堆土 + 玫瑰，种好后一闪一闪地发光
+      if (S.planted) {
+        if (e > 3) { const r = 9 + Math.sin(G.t * 3) * 2; G.circle(px, feet - 14, r, 'rgba(255,209,220,0.25)'); G.circle(px, feet - 14, r * 0.6, 'rgba(255,255,255,0.22)'); }
+        G.rect(px - 6, feet - 2, 12, 3, '#6e4630'); G.rect(px - 4, feet - 3, 8, 1, '#8a5a3c');
+        ART.rose(px, feet - 2, 2);
+      } else if (e > 0.4) G.rect(px - 5, feet - 2, 10, 2, '#6e4630');   // 挖开的小坑
+      const kneel = e > 0.3 && e < 2.4, crying = e < 3.4;
+      ART.drawHero(P.boy, bx, feet + (kneel ? 5 : 0), { flip: true, walk: c.moving, rose: !S.planted, tears: crying, ang: kneel ? -0.12 : 0 });
+      for (const h of S.hearts) {
+        if (h.life < 0.2 && Math.floor(G.t * 20) % 2) continue;
+        G.draw(G.SPR.heartS, Math.round((h.x - cam) * 2) - 2, Math.round(h.y * 2) - 2);
+      }
+      if (S.bubbles.boy) UI.bubble(S.bubbles.boy.text, bx, feet - 44);
+      if (e > 5) {
+        const a = Math.min(1, (e - 5) / 1.2);
+        G.ctx.globalAlpha = a;
+        G.text(TEXT.walk.end, G.W / 2, Math.round(G.H * 0.28), { color: '#ffffff', align: 'center', shadow: '#ff4d6d' });
+        G.ctx.globalAlpha = 1;
+      }
     }
     function drawDrive(d, cam) {
       const { gy } = d, feet = (gy + FEET) * 2, c = S.car, fx = (c.x - cam) * 2, e = S.endT < 0 ? -1 : S.t - S.endT;
@@ -224,7 +274,7 @@
 
     // ---------- 迷雾森林的雾：进森林后越往里越浓，快到沙漠时散开 ----------
     const fogAt = wx => {
-      if (DRIVE) return 0;   // 回家时雾已经散了
+      if (AUTO) return 0;   // 回家时雾已经散了
       const a = G.clamp((wx - FOREST - 10) / (DESERT - FOREST - 70), 0, 1), b = G.clamp((DESERT + 6 - wx) / 36, 0, 1);
       return Math.min(a * a * (3 - 2 * a), b);
     };
@@ -381,7 +431,7 @@
         const d = dims(), b = S.boy;
         S.timers = S.timers.filter(tm => (tm.at <= S.t ? (tm.fn(), false) : true));
         D.update(dt);
-        if (DRIVE) driveUpdate(dt);
+        if (AUTO) driveUpdate(dt);
         else {
         const holds = Object.values(S.hold);
         const dir = holds.includes('L') ? -1 : holds.includes('R') ? 1 : 0;
@@ -442,6 +492,7 @@
         drawFogBack(cam, d);
         G.ctx = main;
         ctx.drawImage(wb, 0, 0, W2 * 2, H2 * 2);
+        if (WALK) { drawWalk(d, cam); D.draw(); return; }
         if (DRIVE) { drawDrive(d, cam); D.draw(); return; }
 
         // ---- 原分辨率：他、恶龙和她 ----
@@ -496,7 +547,7 @@
       },
 
       down(x, y, id) {
-        if (D.tap() || DRIVE) return;
+        if (D.tap() || AUTO) return;
         if (UI.tapTopBar(x, y) || S.cut) return;
         const k = UI.hitArrow(x, y);
         if (k) { S.hold[id] = k; return; }

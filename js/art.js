@@ -31,6 +31,7 @@
       boy: loadImg('assets/hero_boy.png?v=1'),
       girl: loadImg('assets/hero_girl.png?v=1'),
       girlBoss: loadImg('assets/hero_girl_boss.png?v=1'),
+      girlAngel: loadImg('assets/hero_girl_angel.png?v=1'),
       star: G.makeSprite(outlined(BIG_HEART, 'k'), { r: '#ff4d6d', w: '#ffe0e8', o: '#c2185b', k: '#4a0a1e' }),
       bgTree: pine(8, 14),
     };
@@ -62,7 +63,29 @@
       R(hx - 4, -17, 3, 3, '#ff4d6d'); R(hx, -18, 3, 3, '#e8174a'); R(hx + 3, -16, 3, 3, '#ff8fb3'); R(hx - 1, -15, 3, 2, '#ffb3c6');
       R(hx - 3, -16, 1, 1, '#ffd1dc'); R(hx + 1, -17, 1, 1, '#ff8fb3'); R(hx + 4, -15, 1, 1, '#ffd1dc');
     }
+    // 手里拿着一朵玫瑰
+    if (o.rose && !o.white) {
+      R(8, -16, 1, 8, '#3a8a3a'); R(9, -12, 2, 1, '#4caf50'); R(6, -11, 2, 1, '#4caf50');
+      R(7, -19, 3, 3, '#e8174a'); R(6, -18, 1, 2, '#c2185b'); R(10, -18, 1, 2, '#c2185b'); R(8, -19, 1, 1, '#ff8fb3');
+    }
+    // 两行眼泪往下流
+    if (o.tears && !o.white) {
+      for (const ex of [-4, 5]) {
+        R(ex, -18, 1, 2, '#7cc8ff');
+        for (let i = 0; i < 2; i++) {
+          const p = (G.t * 1.8 + i * 0.5) % 1;
+          R(ex + (ex < 0 ? -1 : 1) * Math.round(p * 3), -16 + Math.round(p * 12), 1, 2, '#7cc8ff');
+        }
+      }
+    }
     c.restore();
+  }
+
+  // 一朵玫瑰（x, y：花茎最下面），s 放大倍数
+  function rose(x, y, s = 1) {
+    const R = (a, b, w, h, col) => G.rect(Math.round(x + a * s), Math.round(y + b * s), w * s, h * s, col);
+    R(0, -8, 1, 8, '#3a8a3a'); R(1, -5, 2, 1, '#4caf50'); R(-2, -4, 2, 1, '#4caf50');
+    R(-1, -11, 3, 3, '#e8174a'); R(-2, -10, 1, 2, '#c2185b'); R(2, -10, 1, 2, '#c2185b'); R(0, -11, 1, 1, '#ff8fb3');
   }
 
   // 灰色敞篷跑车（车头朝左）。x：车头，y：地面；riders(dy) 在座椅和车身之间画坐在车里的人
@@ -642,7 +665,7 @@
   }
 
   G.ART = {
-    sprites, ready, drawHero, drawCar, whiteOf, fancyTree, drawTree, heartPine, treeH, drawHouse, tinyHeart, drawRose, inHeart, bush, bushSpots,
+    sprites, ready, drawHero, drawCar, rose, whiteOf, fancyTree, drawTree, heartPine, treeH, drawHouse, tinyHeart, drawRose, inHeart, bush, bushSpots,
     fade, logo, outlined, dragon, wingFrame, CLAW, DRAGON_W, DRAGON_H, ROSES, BULBS, WIN,
   };
 })();
