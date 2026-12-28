@@ -207,6 +207,10 @@
         if (e > 1.6 && !S.planted) { S.planted = true; A.play('pop'); }
         if (e > 3 && !S.glowed) { S.glowed = true; A.play('sparkle'); }
         if (e > 3.2 && !S.saidPlant) { S.saidPlant = true; say('boy', TEXT.walk.plant, 2.8); }
+        // 他走回屋、搬椅子出来的时候有脚步声
+        const w = walkerAt(e);
+        if (w.walk && (S.boy.stepT -= dt) <= 0) { S.boy.stepT = 0.36; A.play('step'); }
+        if (e > WT.chairDown && !S.chairDown) { S.chairDown = true; A.play('thud'); }
         if (e > 3 && Math.random() < dt * 3) S.hearts.push({ x: PLANT_X + G.rand(-3, 3), y: gy - 10, vx: G.rand(-4, 4), vy: G.rand(-14, -8), life: 2 });
       } else {
         const e = S.t - S.endT;
@@ -227,27 +231,72 @@
         G.rect(px - 6, feet - 2, 12, 3, '#6e4630'); G.rect(px - 4, feet - 3, 8, 1, '#8a5a3c');
         ART.rose(px, feet - 2, 2);
       } else if (e > 0.4) G.rect(px - 5, feet - 2, 10, 2, '#6e4630');   // 挖开的小坑
-      // 小狗：从家里跑出来 → 在花圃边嗅嗅 → 花种好后趴下
-      if (e > 0.6) {
-        const DX = 86, sx = x => Math.round((x - cam) * 2);
-        if (e < 1.6) {
-          const x = 43 + (DX - 43) * (e - 0.6), hopDy = -Math.round(Math.abs(Math.sin(e * 14)) * 2);
-          G.draw(ART.dog(), sx(x) - 9, feet - 17 + hopDy, 1, true);
-        } else if (e < 3.4) G.draw(ART.dog(), sx(DX) - 9, feet - 17 + Math.floor(e * 7) % 2, 1, true);   // 低头一嗅一嗅
-        else G.draw(ART.dogLie(), sx(DX) - 11, feet - 11, 1, true);
+      const sx = x => Math.round((x - cam) * 2);
+      const w = e < 0 ? null : walkerAt(e), dg = e < 0 ? null : dogWalk(e);
+      // 椅子放下后：椅背和后腿画在他后面
+      if (e > WT.chairDown) drawChair(sx(CHAIR_X), feet, 'back');
+      // 他
+      let hx = bx, hy = feet;
+      if (!w || !w.hidden) {
+        if (w) hx = sx(w.x);
+        const kneel = e > 0.3 && e < 2.4, crying = e < 3.4, sit = w && w.sit;
+        hy = feet + (kneel ? 5 : 0) - (sit ? 6 : 0);
+        ART.drawHero(P.boy, hx, hy, { flip: w ? w.flip : true, walk: w ? w.walk : c.moving, rose: !S.planted, tears: crying, ang: kneel ? -0.12 : 0 });
+        if (w && w.carry) drawChair(hx + (w.flip ? -14 : 14), feet - 10, 'all');   // 搬着椅子
       }
-      const kneel = e > 0.3 && e < 2.4, crying = e < 3.4;
-      ART.drawHero(P.boy, bx, feet + (kneel ? 5 : 0), { flip: true, walk: c.moving, rose: !S.planted, tears: crying, ang: kneel ? -0.12 : 0 });
+      if (e > WT.chairDown) drawChair(sx(CHAIR_X), feet, 'front');   // 椅面和前腿挡住他的腿：像坐在椅子上
+      // 小狗（画在他前面一层）
+      if (dg) G.draw(dg.sit ? ART.dog() : ART.dogStand(), sx(dg.x) - (dg.sit ? 9 : 10), feet - (dg.sit ? 17 : 13) + dg.dy, 1, dg.flip);
+      const bx2 = hx;
       for (const h of S.hearts) {
         if (h.life < 0.2 && Math.floor(G.t * 20) % 2) continue;
         G.draw(G.SPR.heartS, Math.round((h.x - cam) * 2) - 2, Math.round(h.y * 2) - 2);
       }
-      if (S.bubbles.boy) UI.bubble(S.bubbles.boy.text, bx, feet - 44);
-      if (e > 5) {
-        const a = Math.min(1, (e - 5) / 1.2);
+      if (S.bubbles.boy) UI.bubble(S.bubbles.boy.text, bx2, feet - 44);
+      if (e > WT.end) {
+        const a = Math.min(1, (e - WT.end) / 1.2);
         G.ctx.globalAlpha = a;
         G.text(TEXT.walk.end, G.W / 2, Math.round(G.H * 0.28), { color: '#ffffff', align: 'center', shadow: '#ff4d6d' });
         G.ctx.globalAlpha = 1;
+      }
+    }
+    // ---------- 隐藏结局的最后一段：e 是他走到花圃后过了几秒 ----------
+    // 种花 → 走回屋里（小狗跟到门口，没进去，在门口打转）→ 2 秒后他搬着椅子出来 → 放在花圃右边 → 面对花圃坐下，小狗坐在他脚边
+    const DOOR_X = 44, CHAIR_X = 120, DOG_SAD_X = 109, DOG_SIT_X = 112;
+    const WT = { leave: 6.0, atDoor: 8.6, inside: 8.8, out: 10.8, carryTo: 13.6, chairDown: 13.9, sit: 14.3, end: 15.5 };
+    const lerp = (a, b, k) => a + (b - a) * G.clamp(k, 0, 1);
+    function walkerAt(e) {
+      if (e < WT.leave) return { x: WALK_STOP, flip: true, walk: false };
+      if (e < WT.atDoor) return { x: lerp(WALK_STOP, DOOR_X, (e - WT.leave) / (WT.atDoor - WT.leave)), flip: true, walk: true };
+      if (e < WT.inside) return { x: DOOR_X, flip: true, walk: false };
+      if (e < WT.out) return { hidden: true, x: DOOR_X };
+      if (e < WT.carryTo) return { x: lerp(DOOR_X, CHAIR_X + 6, (e - WT.out) / (WT.carryTo - WT.out)), flip: false, walk: true, carry: true };
+      if (e < WT.chairDown) return { x: CHAIR_X + 6, flip: true, walk: false, carry: true };
+      if (e < WT.sit) return { x: CHAIR_X + 6, flip: true, walk: false };
+      return { x: CHAIR_X, flip: true, walk: false, sit: true };
+    }
+    function dogWalk(e) {
+      if (e < 0.6) return null;
+      const hop = -Math.round(Math.abs(Math.sin(e * 12)) * 2);
+      if (e < 2.4) return { x: lerp(DOOR_X, DOG_SAD_X, (e - 0.6) / 1.8), dy: hop, flip: true };            // 跑出来到他旁边
+      if (e < WT.leave + 0.3) return { x: DOG_SAD_X, dy: 0, flip: true };   // 在他旁边，低着头                                   // 低着头失落地站着
+      if (e < WT.atDoor + 0.3) return { x: lerp(DOG_SAD_X, DOOR_X + 9, (e - WT.leave - 0.3) / (WT.atDoor - WT.leave)), dy: hop, flip: false };   // 跟着他走到门口
+      if (e < WT.out + 0.2) {                                                                                 // 没进去，在门口打转
+        const a = (e - WT.atDoor - 0.3) * 4, s = Math.sin(a);
+        return { x: DOOR_X + 9 + Math.cos(a) * 5 - 5, dy: Math.round(s * 2) + hop, flip: s > 0 };
+      }
+      if (e < WT.carryTo + 0.4) return { x: lerp(DOOR_X + 4, DOG_SIT_X, (e - WT.out - 0.2) / (WT.carryTo - WT.out + 0.2)), dy: hop, flip: true };   // 跟着他过去
+      return { x: DOG_SIT_X, dy: 0, flip: false, sit: e > WT.sit };                                           // 坐在他脚边，和他一起望着花
+    }
+    // 椅子（原分辨率，椅背在右边，面朝花圃）；part：'back' 椅背和后腿 / 'front' 椅面和前腿 / 'all'
+    function drawChair(cx, g, part) {
+      if (part !== 'front') {
+        G.rect(cx + 5, g - 26, 2, 26, '#8a5a3c'); G.rect(cx + 3, g - 26, 4, 2, '#a06a46');
+        G.rect(cx + 5, g - 20, 2, 1, '#a06a46'); G.rect(cx + 5, g - 16, 2, 1, '#a06a46');
+      }
+      if (part !== 'back') {
+        G.rect(cx - 7, g - 12, 14, 3, '#c08a5a'); G.rect(cx - 7, g - 12, 14, 1, '#d8a878');
+        G.rect(cx - 6, g - 9, 2, 9, '#8a5a3c');
       }
     }
     // 小狗的位置：e 是到家后过了几秒。1.8~2.2 秒从门口（x 43）跑到左边，之后绕着两人（中心 HUG_X，半径 18）转圈
@@ -514,7 +563,7 @@
           G.rect(-cam, gy, YARD, 1, '#ffffff');
           for (let i = YARD; i < YARD + 10; i += 2) if (i % 4) G.rect(i - cam, gy, 2, 1, '#ffffff');
           const de = S.endT >= 0 ? S.t - S.endT : -1;
-          ART.drawHouse(cam, gy, (DRIVE && de > 1.6 && de < 2.7) || (WALK && de > 0.3 && de < 1.4));   // 结局：门开一下，小狗跑出来
+          ART.drawHouse(cam, gy, (DRIVE && de > 1.6 && de < 2.7) || (WALK && ((de > 0.3 && de < 1.4) || (de > WT.atDoor - 0.2 && de < WT.inside + 0.4) || (de > WT.out - 0.3 && de < WT.out + 0.5))), WALK);   // 结局：门开一下，小狗跑出来；隐藏结局里雪人化了一半
           // 院子里的小花圃：一块土 + 白色小围栏
           const fx = 92 - cam;
           G.rect(fx, gy + 1, 21, 3, '#6e4630'); G.rect(fx, gy + 1, 21, 1, '#8a5a3c');

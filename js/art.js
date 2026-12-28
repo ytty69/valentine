@@ -325,7 +325,7 @@
 
   // 雪夜里的小木屋（开场和「门口看烟花」共用）：情人节的装饰——爱心彩灯、粉色百叶窗、门上的爱心花环
   const WIN = { x: 8, y: -24, w: 18, h: 13 };
-  function drawHouse(cam, gy, doorOpen) {
+  function drawHouse(cam, gy, doorOpen, melted) {
     const x = HOUSE_X - cam, blink = Math.floor(G.t * 3);
 
     // 窗户和门透出的暖光洒在雪地上
@@ -431,6 +431,22 @@
 
     // 雪人：围着粉色围巾，手里举着一颗爱心
     const sm = x + 80;
+    if (melted) {
+      // 隐藏结局：雪人化了一半——矮成一堆，头歪着往下塌，帽子滑到一边，胡萝卜耷拉着，地上一摊水
+      G.rect(sm - 9, gy, 19, 1, '#d8eef8'); G.rect(sm - 7, gy + 1, 14, 1, '#e4f4fb');
+      for (const [y, l, r] of [[-1, 7, 7], [-2, 6, 6], [-3, 5, 5], [-4, 4, 5], [-5, 3, 4], [-6, 2, 4], [-7, 1, 3], [-8, 0, 3], [-9, 0, 2]]) G.rect(sm - l, gy + y, l + r + 1, 1, '#ffffff');
+      for (const [px, py] of [[7, -1], [6, -2], [5, -3], [5, -4], [4, -5]]) G.rect(sm + px, gy + py, 1, 1, '#e0cce6');
+      G.rect(sm - 7, gy, 1, 1, '#ffffff'); G.rect(sm + 8, gy, 1, 1, '#ffffff');   // 化开的雪
+      G.rect(sm, gy - 8, 1, 1, '#1b1433'); G.rect(sm + 2, gy - 7, 1, 1, '#1b1433');   // 眼睛一高一低
+      G.rect(sm + 1, gy - 6, 1, 1, '#ff9f1c'); G.rect(sm + 2, gy - 5, 1, 1, '#ff9f1c');   // 耷拉的胡萝卜
+      G.rect(sm - 3, gy - 4, 7, 1, '#ff8fb3'); G.rect(sm - 4, gy - 3, 1, 2, '#ff8fb3');   // 松掉的围巾
+      G.rect(sm - 1, gy - 2, 1, 1, '#1b1433');
+      G.rect(sm - 9, gy - 3, 3, 1, '#5a3d2b'); G.rect(sm - 10, gy - 2, 1, 1, '#5a3d2b');   // 垂下来的手
+      G.rect(sm + 6, gy - 1, 4, 1, '#5a3d2b');                                              // 掉在地上的手
+      tinyHeart(sm + 10, gy - 3, '#c76a80');                                                // 爱心也掉在地上
+      G.rect(sm + 1, gy - 10, 6, 1, '#1b1433'); G.rect(sm + 3, gy - 13, 4, 3, '#1b1433'); G.rect(sm + 3, gy - 11, 4, 1, '#ff4d6d');   // 歪掉的帽子
+      return;
+    }
     G.circle(sm, gy - 4, 4, '#ffffff');
     G.circle(sm, gy - 11, 3, '#ffffff');
     G.rect(sm + 2, gy - 6, 1, 4, '#e0cce6');
