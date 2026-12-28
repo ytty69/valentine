@@ -47,6 +47,8 @@
         A.noiseBuf = A.ctx.createBuffer(1, len, A.ctx.sampleRate);
         const d = A.noiseBuf.getChannelData(0);
         for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        // 点屏幕之前就该响的背景乐（那时还没法出声），现在补上
+        if (A.wantBgm) A.startBgm(A.wantBgm);
       }
       if (A.ctx.state !== 'running') {
         const p = A.ctx.resume();
@@ -319,9 +321,11 @@
 
   // name：'love' | 'battle' | 'sorrow'；正在放别的曲子时直接切换
   A.startBgm = (name = 'love') => {
+    A.wantBgm = name;
     if (!A.ctx) return;
     if (A.bgmOn && tune === TUNES[name]) return;
     A.stopBgm();
+    A.wantBgm = name;
     tune = TUNES[name];
     A.bgmOn = true;
     nextT = A.ctx.currentTime + 0.06;
@@ -330,6 +334,7 @@
     schedule();
   };
   A.stopBgm = () => {
+    A.wantBgm = null;
     A.bgmOn = false;
     clearInterval(timer);
     timer = null;

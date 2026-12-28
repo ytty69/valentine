@@ -7,4 +7,15 @@ if (/[?&](road|battle|explore|angel|won)/.test(Q)) {
   if (/angel/.test(Q)) g.bossDeaths = 2;
 }
 if (/[?&]drive/.test(Q)) Object.assign(G.GAME, { shades: true, flowers: true });
-G.start(/[?&]won/.test(Q) ? G.Battle(3, null, { won: true }) : /[?&]angel/.test(Q) ? G.Battle(3) : /[?&]walk/.test(Q) ? G.Journey({ walk: true }) : /[?&]explore/.test(Q) ? G.Battle(3, null, { explore: true }) : /[?&]drive/.test(Q) ? G.Journey({ drive: true }) : /[?&]battle/.test(Q) ? G.Battle(+((Q.match(/battle=(\d)/) || [])[1] || 0)) : /[?&]road/.test(Q) ? G.Journey() : /[?&]skip/.test(Q) ? G.Home() : G.Intro());
+const make = () => (/[?&]won/.test(Q) ? G.Battle(3, null, { won: true }) : /[?&]angel/.test(Q) ? G.Battle(3) : /[?&]walk/.test(Q) ? G.Journey({ walk: true }) : /[?&]explore/.test(Q) ? G.Battle(3, null, { explore: true }) : /[?&]drive/.test(Q) ? G.Journey({ drive: true }) : /[?&]battle/.test(Q) ? G.Battle(+((Q.match(/battle=(\d)/) || [])[1] || 0)) : /[?&]road/.test(Q) ? G.Journey() : /[?&]skip/.test(Q) ? G.Home() : G.Intro());
+// 测试链接：先「点击开始」——浏览器要点一下屏幕才能出声，点了再进场景，开场的音乐和音效就不会漏掉
+const DEBUG = /[?&](won|angel|walk|explore|drive|battle|road|skip)/.test(Q);
+G.start(DEBUG ? {
+  update() {},
+  draw(ctx) {
+    ctx.fillStyle = '#1b1433'; ctx.fillRect(0, 0, G.W, G.H);
+    if (Math.floor(G.t * 2) % 2) G.text('点击开始', G.W / 2, Math.round(G.H / 2) - 6, { color: '#ffffff', align: 'center' });
+  },
+  down() { if (!this.go) { this.go = true; G.audio.play('blip'); G.setScene(make()); } },
+  up() {},
+} : make());
