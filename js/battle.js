@@ -34,23 +34,23 @@
   const WEAPON = [[0.3, false], [0.3, false], [0.22, false], [0.2, true]];
   const T = 16, GRAV = 900, JUMP = 340, RUN = 92, HW = 6, BH = 30;   // 格子大小、重力、起跳速度、跑速、他的半宽和身高
   // 小怪：生命、半宽、身高
-  const FOES = { g: { hp: 20, hw: 7, h: 14 }, r: { hp: 30, hw: 7, h: 14 }, b: { hp: 10, hw: 7, h: 9 } };
+  const FOES = { g: { hp: 70, hw: 7, h: 14 }, r: { hp: 100, hw: 7, h: 14 }, b: { hp: 40, hw: 7, h: 9 } };
 
   // ---------- 关卡（从上往下写，最后一行是地面）----------
   // # 石块  = 木台子  空格 岩浆坑（在地面那一行时）  g 小鬼  r 会扔火球的红小鬼  b 蝙蝠  h 爱心（+10 生命）  D 上楼的门
   const LEVELS = [
     [
       '                  h                                   ',
-      '                 ===            ====          b       ',
-      '      b                                               ',
-      '        g             g           g  #           g  D ',
+      '                 ===            ====    b     b       ',
+      '      b                     b                         ',
+      '        g         r   g        g  g  #   r    g  g  D ',
       '############  #############   #############  #########',
     ],
     [
-      '                        b  h                                ',
+      '                        b  h                b               ',
       '        b                 ===           ===    b            ',
-      '                   ===                                      ',
-      '     g        g         ##    g  g        g #          g D  ',
+      '                   ===           b                          ',
+      '     g        g r       ##  r g  g     g  g #  r     g g D  ',
       '##########  ######     #############  ############  ########',
     ],
     [
@@ -201,10 +201,10 @@
     function shoot(dir = boy.face) {
       const [, tri] = WEAPON[lv], x = boy.x + dir * 8, y = boy.y - 19;
       // 自动瞄准：顶楼瞄恶龙；其他楼层瞄面前最近的小怪（斜上斜下都能打到）
-      let a = dir > 0 ? 0 : Math.PI, range = 0.5, tgt = null;
+      let a = dir > 0 ? 0 : Math.PI, range = 0.38, tgt = null;
       if (BOSS && !dr.gone && (S.phase === 'fight' || S.phase === 'approach')) { tgt = [dr.x, dr.y + 8]; range = 1.2; }
       else {
-        let best = 170;
+        let best = 115;
         for (const f of foes) {
           if (f.dead || !f.active) continue;
           const tx = f.x, ty = f.y - f.h / 2, dx = (tx - x) * dir, dy = ty - y;
@@ -217,7 +217,7 @@
       const add = da => S.bullets.push({ x, y, vx: Math.cos(a + da) * 300, vy: Math.sin(a + da) * 300, life: range });
       S.flash = 0.06;
       add(0);
-      if (tri) { add(-0.14); add(0.14); }
+      if (tri) { add(-0.22); add(0.22); }
       if ((S.shotSfx = (S.shotSfx || 0) + 1) % 2) A.play('shoot');
     }
 
@@ -546,28 +546,43 @@
           if (f.dead) continue;
           f.hit = Math.max(0, f.hit - dt);
           if (!f.active) {
-            if (f.x > S.cam - 10 && f.x < S.cam + G.W + 10) { f.active = true; poof(f.x - S.cam, f.y - 8); if ((S.popSfx -= 1) <= 0) { A.play('pop'); S.popSfx = 1; } }
+            if (f.x > S.cam - 10 && f.x < S.cam + G.W + 10) { f.active = true; f.cd = 0.4 + Math.random() * 0.4; poof(f.x - S.cam, f.y - 8); if ((S.popSfx -= 1) <= 0) { A.play('pop'); S.popSfx = 1; } }
             continue;
           }
           if (!live) continue;
           if (f.k === 'b') {
             f.t = (f.t || 0) + dt;
             const px = f.x;
+            // 他靠近时，蝙蝠朝他俯冲
+            const near = Math.abs(boy.x - f.x) < 80;
+            f.x0 += (near ? Math.sign(boy.x - f.x0) * 34 : 0) * dt;
+            f.dive = G.clamp((f.dive || 0) + (near ? 1 : -1) * dt * 0.8, 0, 1);
             f.x = f.x0 + Math.sin(f.t * 1.3 + f.ph) * 30;
-            f.y = fy - (f.y0 - 1) * T - T / 2 + Math.sin(f.t * 2.7 + f.ph) * 7;
+            const home = fy - (f.y0 - 1) * T - T / 2;
+            f.y = home + ((boy.y - 16) - home) * f.dive * 0.7 + Math.sin(f.t * 2.7 + f.ph) * 7;
             f.dir = f.x > px ? 1 : -1;
           } else {
-            f.vx = f.dir * (f.k === 'r' ? 16 : 26);
+            f.vx = f.dir * (f.k === 'r' ? 18 : 32);
             if (moveX(f, f.vx * dt, f.hw, f.h)) f.dir *= -1;
             f.vy = Math.min(f.vy + GRAV * dt, 400);
             moveY(f, f.vy * dt, f.hw, f.h);
             if (f.ground && !solidAt(f.x + f.dir * (f.hw + 2), f.y + 2)) f.dir *= -1;
             if (f.y > fy + 80) f.dead = true;
+            // 小鬼：他靠近时会扑过来
+            f.jcd = (f.jcd == null ? 0.6 + Math.random() : f.jcd) - dt;
+            if (f.k === 'g' && f.ground && f.jcd <= 0 && Math.abs(boy.x - f.x) < 60 && Math.abs(boy.y - f.y) < 40) {
+              f.jcd = 1.4 + Math.random() * 0.6;
+              f.dir = Math.sign(boy.x - f.x) || 1;
+              f.vy = -250;
+              f.leap = 0.5;
+            }
+            if (f.leap > 0) { f.leap -= dt; moveX(f, f.dir * 55 * dt, f.hw, f.h); }
             // 红小鬼：朝他扔火球
             if (f.k === 'r' && (f.cd -= dt) <= 0 && Math.abs(boy.x - f.x) < 130) {
-              f.cd = 2.4;
+              f.cd = 1.7 + Math.random() * 0.5;
               f.dir = Math.sign(boy.x - f.x) || 1;
-              S.fire.push({ x: f.x, y: f.y - 12, vx: f.dir * 85, vy: -110, g: 260, small: true });
+              // 瞄准他现在站的位置扔（飞行约 0.85 秒）
+              S.fire.push({ x: f.x, y: f.y - 12, vx: G.clamp((boy.x - f.x) / 0.85, -120, 120), vy: -110, g: 260, small: true });
               A.play('fireball');
             }
           }
