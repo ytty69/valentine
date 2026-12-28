@@ -704,9 +704,13 @@
             const p = S.pt, k = p < 1.2 ? p / 1.2 : p < 4.4 ? 1 : Math.max(0, 1 - (p - 4.4) / 1);
             S.cam = follow + (end - follow) * G.ease.inOut(k);
           } else {
-            const tgt = ['fight', 'prompt', 'explore', 'farewell'].includes(S.phase) || (S.phase === 'sacrifice' && S.pt > 3.2) ? follow : end;
-            S.cam += (tgt - S.cam) * Math.min(1, dt * 4);
+            const tgt = S.phase === 'sacrifice' && S.pt <= 3.2 ? end : follow;   // 献祭的前 3 秒看着她，其余时候跟着他
+            // 从上一帧的镜头位置慢慢移过去（上面那行每帧都会把镜头重置到他身上，所以要单独记住）
+            if (S.camB == null) S.camB = tgt;
+            S.camB += (tgt - S.camB) * Math.min(1, dt * 4);
+            S.cam = S.camB;
           }
+          if (S.phase === 'title' || S.phase === 'bossIntro') S.camB = S.cam;
         }
 
         // ---- 小怪 ----
