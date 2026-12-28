@@ -430,7 +430,7 @@
     for (let i = 0; i < 56; i += 6) if (i < 32 || i > 50) G.rect(x + 1 + i, gy - 2, 5, 2, '#ffffff');
 
     // 雪人：围着粉色围巾，手里举着一颗爱心
-    const sm = x + 70;
+    const sm = x + 80;
     G.circle(sm, gy - 4, 4, '#ffffff');
     G.circle(sm, gy - 11, 3, '#ffffff');
     G.rect(sm + 2, gy - 6, 1, 4, '#e0cce6');

@@ -90,8 +90,8 @@
     const DRIVE = !!opt.drive;   // 通关后开车回家（自动开，没有操作）
     const WALK = !!opt.walk;     // 隐藏结局：他捧着花一个人走回家
     const AUTO = DRIVE || WALK;
-    const WALK_STOP = 112, PLANT_X = 96;   // 他停下的位置、种花的位置（院子里雪人右边的小花圃）
-    const CAR_STOP = 108;        // 车停在花圃右边的空地上（不挡花圃）
+    const WALK_STOP = 118, PLANT_X = 102;   // 他停下的位置、种花的位置（院子里雪人右边的小花圃）
+    const CAR_STOP = 114;        // 车停在花圃右边的空地上（不挡花圃）
     const HUG_X = 62;            // 好结局：两人在这里拥抱，最后画面以这里为中心
     const A = G.audio, ART = G.ART, P = ART.sprites(), UI = G.UI, GAME = G.GAME;
     const S = {
@@ -111,7 +111,7 @@
         // 车开在屏幕偏右，前面（左边）的路看得见；到家后镜头移到房子
         // 位置取整，人物和背景一起按整像素移动，不会一抖一抖
         let c = Math.round(S.car.x) - Math.round(d.W2 * 0.55);
-        const endCam = WALK ? WALK_STOP + 14 - d.W2 : Math.round(HUG_X - d.W2 / 2);   // 到家后：门、雪人、花圃（和停好的车 / 他）都在画面里
+        const endCam = WALK ? WALK_STOP + 9 - d.W2 : Math.round(HUG_X - d.W2 / 2);   // 到家后：门、雪人、花圃（和停好的车 / 他）都在画面里
         if (S.endT >= 0) c += (endCam - c) * G.ease.inOut(Math.min(1, (S.t - S.endT) / 1.2));
         return Math.round(G.clamp(c, 0, WORLD - d.W2));
       }
@@ -229,7 +229,7 @@
       } else if (e > 0.4) G.rect(px - 5, feet - 2, 10, 2, '#6e4630');   // 挖开的小坑
       // 小狗：从家里跑出来 → 在花圃边嗅嗅 → 花种好后趴下
       if (e > 0.6) {
-        const DX = 82, sx = x => Math.round((x - cam) * 2);
+        const DX = 86, sx = x => Math.round((x - cam) * 2);
         if (e < 1.6) {
           const x = 43 + (DX - 43) * (e - 0.6), hopDy = -Math.round(Math.abs(Math.sin(e * 14)) * 2);
           G.draw(ART.dog(), sx(x) - 9, feet - 17 + hopDy, 1, true);
@@ -516,7 +516,7 @@
           const de = S.endT >= 0 ? S.t - S.endT : -1;
           ART.drawHouse(cam, gy, (DRIVE && de > 1.6 && de < 2.7) || (WALK && de > 0.3 && de < 1.4));   // 结局：门开一下，小狗跑出来
           // 院子里的小花圃：一块土 + 白色小围栏
-          const fx = 86 - cam;
+          const fx = 92 - cam;
           G.rect(fx, gy + 1, 21, 3, '#6e4630'); G.rect(fx, gy + 1, 21, 1, '#8a5a3c');
           G.rect(fx - 1, gy - 2, 23, 1, '#ffffff');
           for (let i = 0; i <= 20; i += 4) { G.rect(fx + i - 1, gy - 4, 2, 7, '#ffffff'); G.rect(fx + i - 1, gy + 2, 2, 1, '#d8c8d8'); }
