@@ -33,12 +33,12 @@
       const k = c / 2.6, x = cx + Math.sin(k * Math.PI * 2) * 22, left = Math.cos(k * Math.PI * 2) < 0;
       P.drawHero(img, x, feet, { flip: left, walk: true });
       // 漫画式的大汗滴（深色描边 + 白色高光）贴在额头边上，一颗小汗珠往外甩
-      const d = left ? -1 : 1, sx = Math.round(x) + d * 15 - 5, sy = feet - 32 + (Math.floor(c * 4) % 2);
-      SWEAT.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== '.') G.rect(sx + i * 2, sy + j * 2, 2, 2, SWEAT_C[ch]); }));
+      const d = left ? -1 : 1, sx = Math.round(x) + d * 12 - 2, sy = feet - 30 + (Math.floor(c * 4) % 2);
+      SWEAT.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== '.') G.rect(sx + i, sy + j, 1, 1, SWEAT_C[ch]); }));
       const f = (c * 1.6) % 1;
       if (f < 0.7) {
-        const fx = sx + 4 + d * Math.round(8 + f * 10), fy = sy - 4 + Math.round(f * f * 16);
-        G.rect(fx, fy, 3, 3, '#1b4a7a'); G.rect(fx + 1, fy, 1, 2, '#7cc8ff'); G.rect(fx + (d > 0 ? 0 : 2), fy, 1, 1, '#ffffff');
+        const fx = sx + 2 + d * Math.round(5 + f * 8), fy = sy - 2 + Math.round(f * f * 12);
+        G.rect(fx, fy, 2, 2, '#1b4a7a'); G.rect(fx + (d > 0 ? 0 : 1), fy, 1, 1, '#7cc8ff');
       }
       return;
     }
@@ -106,7 +106,7 @@
       hop('boy', 0.4, 8);
       for (let i = 0; i < 12; i++) part({ x: W2 / 2 + 9 + G.rand(-6, 6), y: gy - 6, vx: G.rand(-30, 30), vy: G.rand(-40, -10), g: 80, life: 0.7, c: G.pick(['#ff8fb3', '#ffffff', '#6abf5a']) });
     });
-    at(T.grab + 0.5, () => A.startBgm('rush'));   // 她被抓走后换成急促激昂的曲子，一直到标题页
+    at(T.grab + 0.5, () => A.startBgm('rush'));   // 她被抓走后换成急促激昂的曲子，一直到城堡前
     at(T.chase + 0.2, () => { say('boy', TEXT.shout, 1.8); A.play('jump'); });
     at(T.flyAway + 1.2, () => A.play('roar'));
     events.sort((a, b) => a.t - b.t);
@@ -234,7 +234,6 @@
         if (S.leaving && (S.leaving += dt) > 0.4 && !S.gone) {
           S.gone = true;
           G.resetGame();
-          A.startBgm('love');   // 回到家里：又是那首情歌（唱片机在放）
           G.transition(() => G.Home());
         }
       },

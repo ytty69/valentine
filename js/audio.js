@@ -257,7 +257,7 @@
       chords: 'AFGEAFGE',
       drive: true,
     },
-    // rush：她被恶龙抓走后——急促激昂的 A 小调（A - G - F - E 一路往下压，旋律往上冲）
+    // rush：她被恶龙抓走后一直到城堡前（家里、路上）——急促激昂的 A 小调（A - G - F - E 一路往下压，旋律往上冲）
     rush: {
       bpm: 168,
       melody: [

@@ -115,6 +115,7 @@
 
   G.Home = function () {
     const A = G.audio, ART = G.ART, P = ART.sprites(), UI = G.UI, GAME = G.GAME;
+    A.startBgm('rush');   // 从她被抓走到城堡前一直是这首急促的曲子
     const S = {
       t: 0, parts: [], floats: [], hops: {}, bubbles: {}, timers: [],
       boy: { x: 24, flip: false, target: null, pending: null, walking: false, stepT: 0 },

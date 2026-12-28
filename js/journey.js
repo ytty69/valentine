@@ -179,7 +179,7 @@
       A.stopBgm();
       S.region = 2; S.regionT = -9;
       later(1.2, () => say('boy', TEXT.walk.start, 2.4));
-    } else later(0.5, () => D.open(TEXT.start));
+    } else { A.startBgm('rush'); later(0.5, () => D.open(TEXT.start)); }   // 去城堡的路上：接着放急促的曲子
 
     // ---------- 开车回家 ----------
     function driveUpdate(dt) {
