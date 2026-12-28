@@ -20,7 +20,7 @@
     girlHi: '老公！我在这里！',
     ready: '可以使用特殊道具了！',
     button: '使用 小恶魔发箍',
-    girlPower: '敢欺负我？！\n看招！',
+    girlPower: '敢打我老公？！\n看招！',
     stunned: '恶龙晕倒了！',
     charge: '趁现在！冲啊！',
     win: '恶龙被打败啦！',
@@ -30,10 +30,10 @@
     chests: {
       glasses: '发现一副墨镜！\n戴上试试~',
       flowers: '发现一束玫瑰花！\n送给老婆大人~',
-      key: '发现一把车钥匙！\n门口停着一辆跑车~',
+      key: '发现一把车钥匙！',
     },
-    chestSay: { glasses: '好帅呀！', flowers: '好香呀~', key: '哇！有车坐啦！' },
-    allFound: '宝箱都找到啦！\n开车回家吧~',
+    chestSay: { glasses: '好帅呀！', flowers: '真好看！' },
+    allFound: '宝箱都找到啦！\n回家吧~',
     exit: '出口',
     chestCount: '宝箱',
     lose: '被打倒了…',
@@ -329,7 +329,7 @@
       if (c.id === 'flowers') GAME.flowers = true;
       if (c.id === 'key') GAME.carKey = true;
       D.open(TEXT.chests[c.id]);
-      S.afterSay = TEXT.chestSay[c.id];   // 对话框关掉后她再说
+      S.afterSay = TEXT.chestSay[c.id] || null;   // 对话框关掉后她再说
       if (S.chests.every(o => o.open)) { D.open(TEXT.allFound); S.exit = true; }
     }
     function followGirl(dt) {
@@ -615,7 +615,7 @@
         if (S.phase === 'bossIntro') {
           // 0~1.2 秒镜头移到右边 → 恶龙说话 → 她喊 → 4.4 秒起镜头移回他 → 开打
           if (S.pt > 1.2 && !S.saidHi) { S.saidHi = true; say(TEXT.bossHi, 'dragon', 1.6); A.play('roar'); }
-          if (S.pt > 2.8 && !S.bubbles.some(b => b.who === 'girl')) say(TEXT.girlHi, 'girl', 1.6);
+          if (S.pt > 2.8 && !S.saidGirlHi) { S.saidGirlHi = true; say(TEXT.girlHi, 'girl', 1.4); }
           if (S.pt > 5.4) setPhase('fight');
         }
 

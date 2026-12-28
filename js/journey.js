@@ -23,11 +23,9 @@
     ],
     // 通关后开车原路回家
     drive: {
-      start: '开车回家喽~',
       regions: ['~ 雾散啦 ~', '~ 炎热沙漠 ~'],
-      home: '~ 到家啦 ~',
       boy: '坐稳啦！',
-      girl: '老公开慢点~',
+      girl: '出发！',
       end: '~ 情人节快乐 ♥ ~',
     },
   };
@@ -163,8 +161,8 @@
     if (DRIVE) {
       A.startBgm('love');
       S.region = 2; S.regionT = 0.3;
-      later(2.4, () => say('boy', TEXT.drive.boy));
-      later(6, () => say('girl', TEXT.drive.girl));
+      later(0.8, () => say('girl', TEXT.drive.girl, 1.4));
+      later(2.6, () => say('boy', TEXT.drive.boy));
     } else later(0.5, () => D.open(TEXT.start));
 
     // ---------- 开车回家 ----------
@@ -210,8 +208,8 @@
       if (S.bubbles.girl) UI.bubble(S.bubbles.girl.text, gx + 6, hy - 44);
       // 区域名
       const rt = S.t - S.regionT;
-      if (rt > 0 && rt < 2.4 && e < 0) {
-        const txt = S.region === 2 ? TEXT.drive.start : S.region === -1 ? TEXT.drive.home : TEXT.drive.regions[S.region];
+      if (rt > 0 && rt < 2.4 && e < 0 && TEXT.drive.regions[S.region]) {
+        const txt = TEXT.drive.regions[S.region];
         const col = ['#2f8a55', '#c07020', '#b388ff'][S.region] || '#ff4d6d';
         G.text(txt, G.W / 2, Math.round(G.H * 0.3), { color: '#ffffff', align: 'center', shadow: col });
       }
@@ -481,9 +479,9 @@
         }
 
         // 顶栏：武器等级、生命、特殊道具
-        UI.topBar('冒险', '', '#ffd23f');
-        G.text('Lv' + GAME.weapon, 36, 6, { color: '#ffffff' });
-        UI.hearts(58, 6, G.maxHp(), G.maxHp());
+        UI.topBar('', '', '#ffd23f');
+        G.text('Lv' + GAME.weapon, 6, 6, { color: '#ffffff' });
+        UI.hearts(28, 6, G.maxHp(), G.maxHp());
         if (GAME.special) { G.rect(G.W - 34, 5, 2, 5, '#c2185b'); G.rect(G.W - 28, 5, 2, 5, '#c2185b'); G.rect(G.W - 34, 9, 8, 2, '#ff8fb3'); }
         if (!S.cut) {
           const br = UI.btnRects(), holds = Object.values(S.hold);
