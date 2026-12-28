@@ -1,10 +1,10 @@
 /* 像素引擎：低分辨率画布放大显示 + 场景 / 转场 / 输入 */
 (function () {
-  G.VERSION = 21;   // 每次发布加 1，和 index.html 里的 ?v= 保持一致
   const canvas = document.getElementById('screen');
   const ctx = canvas.getContext('2d');
 
   const G = window.G = {
+    VERSION: 22,   // 每次发布加 1，和 index.html 里的 ?v= 保持一致（开始页右下角会显示）
     W: 180,     // 逻辑分辨率：竖屏宽固定 180、高按比例；屏幕太宽（横屏）时改为高固定 240、宽按比例
     H: 320,
     t: 0,

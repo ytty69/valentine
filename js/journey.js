@@ -258,8 +258,6 @@
       for (const [x, h] of CACTI) if (vis(x)) G.draw(cacti[h], X(x) - 5, gy - h);
       // 森林地上的小蘑菇、石头
       for (const x of [118, 186, 240, 300]) if (vis(x)) { G.rect(X(x), gy - 3, 3, 2, '#e23b4b'); G.rect(X(x) + 1, gy - 3, 1, 1, '#ffffff'); G.rect(X(x) + 1, gy - 1, 1, 1, '#f3e6c8'); }
-      // 沙漠里的骨头
-      for (const x of [392, 516]) if (vis(x)) { G.rect(X(x), gy + 2, 6, 1, '#f3e6c8'); G.rect(X(x) - 1, gy + 1, 2, 3, '#f3e6c8'); G.rect(X(x) + 5, gy + 1, 2, 3, '#f3e6c8'); }
       const blink = Math.floor(G.t * 3) % 2;
       for (const it of ITEMS) {
         if (!vis(it.x)) continue;
