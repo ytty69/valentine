@@ -248,7 +248,7 @@
         if (w) hx = sx(w.x);
         const kneel = e > 0.3 && e < 2.4, crying = e < 3.4;
         if (sit) drawSitting(sx(CHAIR_X), feet);   // 侧身朝左，面朝花圃坐着
-        else ART.drawHero(P.boy, hx, feet + (kneel ? 5 : 0), { flip: w ? w.flip : true, walk: w ? w.walk : c.moving, rose: !S.planted, tears: crying, ang: kneel ? -0.12 : 0 });
+        else ART.drawHero(P.boy, hx, feet + (kneel ? 5 : 0), { dy: w && w.dy, flip: w ? w.flip : true, walk: w ? w.walk : c.moving, rose: !S.planted, tears: crying, ang: kneel ? -0.12 : 0 });
         if (w && w.carry) drawChair(hx + (w.flip ? -14 : 14), feet - 4);   // 搬着椅子
       }
       // 小狗（和之前一样的小柴犬，走路时一蹦一蹦）
@@ -269,11 +269,11 @@
     // ---------- 隐藏结局的最后一段：e 是他走到花圃后过了几秒 ----------
     // 种花 → 走回屋里（小狗跟到门口，没进去，在门口打转）→ 2 秒后他搬着椅子出来 → 放在花圃右边 → 面对花圃坐下，小狗坐在他脚边
     const DOOR_X = 44, CHAIR_X = 120, DOG_SAD_X = 123, DOG_SIT_X = 111, BACK_X = WALK_STOP + 8;
-    const WT = { stand: 2.4, stepBack: 3.0, leave: 6.0, atDoor: 8.6, inside: 8.8, out: 10.8, carryTo: 13.6, chairDown: 13.9, sit: 14.3, end: 15.5 };
+    const WT = { stand: 2.4, stepBack: 3.2, leave: 6.0, atDoor: 8.6, inside: 8.8, out: 10.8, carryTo: 13.6, chairDown: 13.9, sit: 14.3, end: 15.5 };
     const lerp = (a, b, k) => a + (b - a) * G.clamp(k, 0, 1);
     function walkerAt(e) {
       if (e < WT.stand) return { x: WALK_STOP, flip: true, walk: false };
-      if (e < WT.stepBack) return { x: lerp(WALK_STOP, BACK_X, (e - WT.stand) / (WT.stepBack - WT.stand)), flip: true, walk: true };   // 种好后往右退两步，让花露出来
+      if (e < WT.stepBack) { const k = (e - WT.stand) / (WT.stepBack - WT.stand); return { x: lerp(WALK_STOP, BACK_X, k), flip: true, walk: false, dy: -Math.round(Math.abs(Math.sin(k * Math.PI * 2)) * 2) }; }   // 种好后轻轻往后退两小步，让花露出来
       if (e < WT.leave) return { x: BACK_X, flip: true, walk: false };
       if (e < WT.atDoor) return { x: lerp(BACK_X, DOOR_X, (e - WT.leave) / (WT.atDoor - WT.leave)), flip: true, walk: true };
       if (e < WT.inside) return { x: DOOR_X, flip: true, walk: false };
