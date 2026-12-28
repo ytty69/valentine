@@ -532,15 +532,13 @@
   // 爪子在恶龙图里的位置（抓着她的地方）
   const CLAW = [20, 38];
 
-  // 开花的小树（按高度缓存；pot=false 时直接种在地上）：一簇簇圆形的花团叠成圆顶，每团左上亮、右下暗，团与团之间有暗色分界
-  const treeCache = {};
-  function blossomTree(h, pot = true) {
-    const key = h + (pot ? 'p' : 'g');
-    if (treeCache[key]) return treeCache[key];
-    const w = 48, c = G.makeCanvas(w, h), x = c.getContext('2d'), R = (a, b, ww, hh, col) => G.rect(a, b, ww, hh, col, x);
-    const cx = w >> 1, potH = pot ? 13 : 0, py = h - potH;
-    // 花盆：奶白色，盆沿 + 粉色小爱心（下半截会被礼物挡住，爱心放上面）
-    if (pot) {
+  // 挂满爱心的小松树（按高度缓存）：四层松针 + 奶白花盆，挂着粉 / 红 / 白的小爱心；返回 { c, w, lights }，小灯在外面每帧画（会闪）
+  const pineCache = {};
+  function heartPine(h) {
+    if (pineCache[h]) return pineCache[h];
+    const w = 46, c = G.makeCanvas(w, h), x = c.getContext('2d'), R = (a, b, ww, hh, col) => G.rect(a, b, ww, hh, col, x);
+    const cx = w >> 1, potH = 13, py = h - potH;
+    // 花盆
     R(cx - 10, py, 20, 3, '#5a3d2b'); R(cx - 9, py, 18, 2, '#fff6e6');
     for (let j = 3; j < potH; j++) {
       const hw = 8 - Math.floor((j - 3) / 4);
@@ -549,41 +547,56 @@
       R(cx + hw - 2, py + j, 2, 1, '#e0ccae');
     }
     R(cx - 3, py + 4, 2, 1, '#ff6f91'); R(cx + 1, py + 4, 2, 1, '#ff6f91'); R(cx - 3, py + 5, 6, 1, '#ff6f91'); R(cx - 2, py + 6, 4, 1, '#ff6f91'); R(cx - 1, py + 7, 2, 1, '#ff6f91');
+    // 四层松针：上面的一层盖住下面一层的顶
+    const top = 7, body = py - 4 - top, tiers = [];
+    for (let k = 0; k < 4; k++) {
+      const t0 = top + Math.round(k * body / 4.4), t1 = t0 + Math.round(body * 0.38);
+      tiers.push([t0, Math.min(t1, py - 4), 1 + k * 1.5, 9 + k * 4]);
     }
-    // 花团的位置（像素）：上 2 团、中 3 团、下 4 团，下面的画在前面
-    const r = 8, top = Math.max(r, py - (pot ? 8 : 12) - r - 18 - 4);
-    const blobs = [[cx, top + 9, 13],
-      [cx - 8, top, r], [cx + 8, top, r],
-      [cx - 15, top + 9, r], [cx, top + 8, r + 1], [cx + 15, top + 9, r],
-      [cx - 18, top + 18, 7], [cx - 6, top + 19, r], [cx + 6, top + 19, r], [cx + 18, top + 18, 7]];
-    // 树干：从花冠里伸出来插进盆里
-    R(cx - 2, top + 18, 4, py - top - 18, '#5a3d2b'); R(cx - 1, top + 18, 2, py - top - 18, '#8a5a3c'); R(cx - 1, top + 18, 1, py - top - 18, '#a87650');
-    const owner = (i, j) => { for (let b = blobs.length - 1; b >= 0; b--) { const [bx, by, br] = blobs[b]; if ((i + 0.5 - bx) ** 2 + (j + 0.5 - by) ** 2 <= br * br) return b; } return -1; };
-    const PAL = ['#14482f', '#1f6a43', '#2f8a55', '#4fae6c', '#8fd48a'];   // 和原来花架一样的绿色
+    R(cx - 2, py - 5, 4, 5, '#5a3d2b'); R(cx - 1, py - 5, 2, 5, '#8a5a3c');
+    const owner = (i, j) => {
+      for (let k = 0; k < tiers.length; k++) {
+        const [t0, t1, a, b] = tiers[k];
+        if (j < t0 || j > t1) continue;
+        // 底边做成锯齿，像一簇簇松针
+        const hw = a + (b - a) * (j - t0) / (t1 - t0);
+        if (Math.abs(i + 0.5 - cx) <= hw && !(j >= t1 - 1 && ((i + (j === t1 ? 0 : 1)) % 4 < 2 - (j === t1 ? 0 : 1)))) return k;
+      }
+      return -1;
+    };
+    const PAL = ['#0f3a26', '#1f6a43', '#2f8a55', '#4fae6c'];
     for (let j = 0; j < py; j++) for (let i = 0; i < w; i++) {
-      const b = owner(i, j);
-      if (b < 0) continue;
+      const k = owner(i, j);
+      if (k < 0) continue;
       if (owner(i - 1, j) < 0 || owner(i + 1, j) < 0 || owner(i, j - 1) < 0 || owner(i, j + 1) < 0) { R(i, j, 1, 1, PAL[0]); continue; }
-      const [bx, by, br] = blobs[b], t = ((i + 0.5 - bx) * 0.8 + (j + 0.5 - by)) / br;   // 左上为负、右下为正
-      const seam = owner(i, j - 1) > b || owner(i - 1, j) > b || owner(i + 1, j) > b;
-      let k = b === 0 ? 1 : t > 0.45 ? 1 : t > -0.35 ? 2 : 3;
-      if (!seam && b && t < -0.7 && (i + 2 * j) % 4 === 0) k = 4;
-      if (seam) k = 0;
-      R(i, j, 1, 1, PAL[k]);
+      const [t0, t1, a, b] = tiers[k], hw = a + (b - a) * (j - t0) / (t1 - t0), rel = (i + 0.5 - cx) / hw;
+      let col = rel < -0.3 ? 3 : rel > 0.4 ? 1 : 2;
+      if (owner(i, j + 2) > k || j >= t1 - 1) col = 1;           // 每层下沿一道暗色，层次分明
+      if (col === 3 && (i + j * 2) % 5 === 0) col = 2;           // 亮面里掺一点松针纹理
+      R(i, j, 1, 1, PAL[col]);
     }
-    // 点缀的小花：粉、红、白几种，和原来花架上的玫瑰一个色系
-    const FL = [['#ff8fb3', '#ffd1dc'], ['#e23b4b', '#ff8fa0'], ['#ffffff', '#ffd23f'], ['#ff4d6d', '#ffb3c6']];
-    [[-9, 2], [7, -3], [14, 8], [-2, 11], [-16, 13], [5, 18], [-7, 20], [-13, 6], [3, 4], [17, 17], [-3, -4], [10, 13]].forEach(([dx, dy], n) => {
-      const i = cx + dx, j = top + dy;
-      if (owner(i, j) < 1) return;
-      const [a, b] = FL[n % FL.length];
-      R(i, j - 1, 1, 1, a); R(i - 1, j, 3, 1, a); R(i, j + 1, 1, 1, a); R(i, j, 1, 1, b);
+    // 挂着的小爱心
+    const HC = ['#ff4d6d', '#ffffff', '#ff8fb3', '#e23b4b'];
+    const spots = [];
+    tiers.forEach(([t0, t1, a, b], k) => {
+      const n = k + 1, y = t1 - 4;
+      for (let m = 0; m < n; m++) {
+        const hw = a + (b - a) * (y - t0) / (t1 - t0) - 3, fx = n === 1 ? 0 : -hw + (2 * hw) * m / (n - 1);
+        spots.push([Math.round(cx + fx * 0.85) - 1, y - (m % 2) * 2]);
+      }
     });
-    return (treeCache[key] = c);
+    spots.forEach(([i, j], n) => tinyHeart(i, j, HC[n % HC.length], x));
+    // 小灯：在每层中间错开
+    const lights = [];
+    tiers.forEach(([t0, t1, a, b], k) => {
+      const y = Math.round((t0 + t1) / 2) - 1, hw = a + (b - a) * (y - t0) / (t1 - t0) - 2;
+      for (let i = -Math.floor(hw); i <= hw; i += 5) if (!spots.some(([sx, sy]) => Math.abs(sx + 1 - (cx + i)) < 3 && Math.abs(sy + 1 - y) < 3)) lights.push([cx + i, y + (Math.abs(i) % 2)]);
+    });
+    return (pineCache[h] = { c, w, lights });
   }
 
   G.ART = {
-    sprites, ready, drawHero, whiteOf, fancyTree, drawTree, blossomTree, treeH, drawHouse, tinyHeart, drawRose, inHeart, bush, bushSpots,
+    sprites, ready, drawHero, whiteOf, fancyTree, drawTree, heartPine, treeH, drawHouse, tinyHeart, drawRose, inHeart, bush, bushSpots,
     fade, logo, outlined, dragon, wingFrame, CLAW, DRAGON_W, DRAGON_H, ROSES, BULBS, WIN,
   };
 })();

@@ -8,7 +8,7 @@
     welcome: '老婆大人被抓走了！\n出发之前\n找找趁手的装备吧',
     notReady: '没有装备出门太危险了\n准备好再出门吧',
     allFound: '装备齐全！\n准备出发吧！',
-    leave: '出发！去把她救回来！',
+    leave: '出发！',
     topiary: '今天是情人节的…\n等着我，\n我一定把你救回来！',
     dog: '汪汪！\n（小狗也很担心她）',
     sofa: '平时她最喜欢\n窝在这里看电视…',
@@ -365,14 +365,18 @@
           G.rect(X(TREE_X + 4) - hw + 3, y, hw * 2 - 6, 1, '#e0607e');
         }
       }
-      // 粉色樱花盆栽 + 飘落的花瓣（树下的礼物画在人物前面，见 drawGifts）
-      const th = Math.min(58, gy - ceil - 6), bt = ART.blossomTree(th);
-      G.draw(bt, X(TREE_X) - (bt.width >> 1), gy + 1 - th);
-      for (let i = 0; i < 6; i++) {
-        const p = (G.t * 0.18 + i / 6) % 1, px = X(TREE_X) - 20 + ((i * 13) % 40) + Math.round(Math.sin((p * 6 + i) * 2) * 3);
-        const py = gy - th + 14 + Math.round(p * (th - 14));
-        if (py < gy) G.rect(px, py, (i % 2) + 1, 1, i % 3 ? '#ff8fb3' : '#ffffff');
-      }
+      // 挂满爱心的小松树（树下的礼物画在人物前面，见 drawGifts）
+      const th = Math.min(58, gy - ceil - 12), pt = ART.heartPine(th), tx0 = X(TREE_X) - (pt.w >> 1), ty0 = gy + 1 - th;
+      G.draw(pt.c, tx0, ty0);
+      pt.lights.forEach(([lx, ly], i) => {
+        const on = Math.sin(G.t * 3 + i * 1.7) > -0.2;
+        if (on && i % 3 === 0) { G.rect(tx0 + lx - 1, ty0 + ly, 3, 1, '#fff0f4'); G.rect(tx0 + lx, ty0 + ly - 1, 1, 3, '#fff0f4'); }
+        G.rect(tx0 + lx, ty0 + ly, 1, 1, on ? ART.BULBS[i % ART.BULBS.length] : '#1f4a32');
+      });
+      // 树顶一颗大爱心，轻轻一闪一闪
+      const star = ART.sprites().star, sb = Math.floor(G.t * 2) % 2;
+      G.draw(star, X(TREE_X) - (star.width >> 1), ty0 + 10 - star.height - sb);
+      if (Math.sin(G.t * 2.4) > 0.6) G.rect(X(TREE_X) + 4, ty0 - star.height + 8, 1, 1, '#ffffff');
       // 壁炉
       const fx = X(198);
       G.rect(fx, gy - 20, 28, 20, '#8a80a8');
@@ -434,8 +438,8 @@
       G.rect(X(249), gy - 10, 10, 5, '#ff9f1c');
       for (const x of [250, 253, 256]) G.rect(X(x), gy - 8, 2, 2, '#8a4a2c');
       G.rect(X(249), gy - 12, 10, 1, '#d0d0d8');
-      G.rect(X(257), gy - 26, 1, 2, '#5a5a6a');
-      if (!S.gear.has('pan')) {
+      if (!S.gear.has('pan')) {   // 挂在墙钩上的平底锅，拿走后连钩子一起不画（不然只剩一个灰点）
+        G.rect(X(257), gy - 26, 1, 2, '#5a5a6a');
         G.circle(X(257), gy - 20, 4, '#1b1433');
         G.circle(X(257), gy - 20, 3, '#4a4a5a');
         G.rect(X(256), gy - 22, 1, 1, '#8a8a9a');
