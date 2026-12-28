@@ -124,8 +124,10 @@
   }
 
   // 战斗 / 旅途共用：一排小爱心表示生命（传入生命值，每 10 点一颗心）
+  // 生命没有上限：超过出发时的生命也照样多画心；太多（超过 14 颗）时显示成「♥×N」
   function hearts(x, y, hp, maxHp) {
-    const n = Math.ceil(hp / 10), max = Math.ceil(maxHp / 10);
+    const n = Math.ceil(hp / 10), max = Math.max(n, Math.ceil(maxHp / 10));
+    if (max > 14) { G.draw(G.SPR.heartS, x, y); G.text('×' + n, x + 7, y - 2, { color: '#ff8fb3' }); return; }
     for (let i = 0; i < max; i++) {
       if (i < n) G.draw(G.SPR.heartS, x + i * 7, y);
       else { G.rect(x + i * 7, y + 1, 5, 3, '#3a2a4a'); G.rect(x + i * 7 + 1, y + 4, 3, 1, '#3a2a4a'); }

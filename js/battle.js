@@ -722,7 +722,7 @@
           const hy = fy - (h.r - 1) * T - T / 2;
           if (!h.got && Math.abs(boy.x - h.x) < 12 && Math.abs(boy.y - 14 - hy) < 20) {
             h.got = true;
-            boy.hp = Math.min(G.maxHp(), boy.hp + 10);
+            boy.hp += 10;   // 生命没有上限：满血时吃到爱心也会多一颗心
             A.play('coin');
             float('生命 +10', h.x - S.cam, hy - 14, '#ff8fb3');
           }
