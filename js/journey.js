@@ -114,8 +114,10 @@
         const endCam = WALK ? WALK_STOP + 9 - d.W2 : Math.round(HUG_X - d.W2 / 2);   // 到家后：门、雪人、花圃（和停好的车 / 他）都在画面里
         if (WALK) {
           // 隐藏结局：镜头和他一起按整像素移动（不做缓动，人物和小狗就不会一前一后地晃）；左边能看到门，右边不超过椅子
-          const bx = S.endT >= 0 ? Math.round(walkerAt(S.t - S.endT).x) : Math.round(S.car.x);
-          return G.clamp(bx - Math.round(d.W2 * 0.55), 24, CHAIR_X + 24 - d.W2);
+          // 他在画面里的位置固定（走到花圃时正好是到家后的镜头位置），回家路上一路跟着他
+          const home = CHAIR_X + 24 - d.W2, K = WALK_STOP - home;
+          if (S.endT < 0) return G.clamp(Math.round(S.car.x) - K, home, WORLD - d.W2);
+          return G.clamp(Math.round(walkerAt(S.t - S.endT).x) - K, 24, home);
         }
         else if (S.endT >= 0) c += (endCam - c) * G.ease.inOut(Math.min(1, (S.t - S.endT) / 1.2));
         return Math.round(G.clamp(c, 0, WORLD - d.W2));
