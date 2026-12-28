@@ -121,6 +121,32 @@
       noise({ dur: 0.05, f: 2500, vol: 0.18 });
       tone({ f: 600, f2: 1100, dur: 0.08, vol: 0.1 });
     },
+    // 恶龙的吼叫
+    roar() {
+      noise({ dur: 1.1, f: 900, f2: 120, vol: 0.55 });
+      tone({ type: 'sawtooth', f: 220, f2: 70, dur: 1, vol: 0.18 });
+      tone({ type: 'sawtooth', f: 233, f2: 75, dur: 1, vol: 0.12 });
+    },
+    rumble() { noise({ dur: 1.6, f: 260, f2: 80, vol: 0.5 }); },
+    shoot() { tone({ f: 1100, f2: 500, dur: 0.06, vol: 0.05 }); },
+    hit() {
+      noise({ dur: 0.05, f: 3000, vol: 0.12 });
+      tone({ f: 260, f2: 160, dur: 0.05, vol: 0.06 });
+    },
+    hurt() {
+      tone({ type: 'sawtooth', f: 500, f2: 110, dur: 0.3, vol: 0.14 });
+      noise({ dur: 0.2, f: 1500, vol: 0.2 });
+    },
+    fireball() { noise({ dur: 0.25, f: 1400, f2: 300, vol: 0.16 }); },
+    transform() {
+      [60, 63, 67, 70, 72, 75, 79, 82, 84, 87, 91].forEach((m, i) => tone({ type: 'square', f: mf(m), dur: 0.18, at: i * 0.06, vol: 0.08 }));
+      tone({ type: 'sawtooth', f: 80, f2: 400, dur: 0.8, vol: 0.1 });
+      noise({ at: 0.6, dur: 0.6, f: 4000, f2: 300, vol: 0.3 });
+    },
+    gear() {
+      [72, 76, 79, 84].forEach((m, i) => tone({ f: mf(m), dur: 0.1, at: i * 0.07, vol: 0.11 }));
+      tone({ type: 'triangle', f: mf(88), dur: 0.4, at: 0.28, vol: 0.14 });
+    },
     chop() {
       noise({ dur: 0.09, f: 1800, f2: 300, vol: 0.5 });
       tone({ f: 150, f2: 70, dur: 0.1, vol: 0.18 });
@@ -149,46 +175,77 @@
     tone({ f: f * 2, dur: 0.08, vol: 0.04 });
   };
 
-  // ---------- 背景乐：原创的 8bit 小情歌（C - Am - F - G），1 步 = 八分音符 ----------
-  const C = 72, D = 74, E = 76, F = 77, G5 = 79, A5 = 81, B5 = 83, C6 = 84, D6 = 86, E6 = 88;
-  const MELODY = [
-    [E, 2], [G5, 2], [C6, 3], [B5, 1], [A5, 4], [E, 4], [F, 2], [A5, 2], [C6, 2], [A5, 2], [G5, 8],
-    [E, 2], [G5, 2], [C6, 3], [D6, 1], [E6, 4], [C6, 4], [A5, 2], [C6, 2], [B5, 2], [A5, 2], [G5, 8],
-    [A5, 3], [G5, 1], [F, 2], [A5, 2], [G5, 3], [F, 1], [E, 2], [D, 2], [E, 3], [D, 1], [E, 2], [G5, 2], [A5, 8],
-    [A5, 3], [B5, 1], [C6, 2], [A5, 2], [B5, 3], [C6, 1], [D6, 4], [E6, 2], [D6, 2], [C6, 2], [G5, 2], [C6, 8],
-  ];
-  const CHORDS = 'CAFGCAFGFGEAFGCC';            // 每小节一个和弦
-  // 每个和弦：[根音, 五音]（低音）和琶音用的三个音
-  const BASS = { C: [48, 55], A: [45, 52], F: [53, 60], G: [43, 50], E: [52, 59] };
-  const ARP = { C: [60, 64, 67], A: [57, 60, 64], F: [57, 60, 65], G: [55, 59, 62], E: [55, 59, 64] };
-  const LEAD = [];                               // LEAD[step] = [音高, 步数]
-  let pos = 0;
-  for (const [m, len] of MELODY) { LEAD[pos] = [m, len]; pos += len; }
-  const STEPS = pos;
-  const STEP = 60 / 96 / 2;
-  let timer = null, nextT = 0, step = 0;
+  // ---------- 背景乐（原创旋律），1 步 = 八分音符 ----------
+  // love：冒险路上的小情歌（C - Am - F - G）；battle：打恶龙时的紧张小调（Am - F - G - E）
+  const TUNES = {
+    love: {
+      bpm: 96,
+      melody: [
+        [76, 2], [79, 2], [84, 3], [83, 1], [81, 4], [76, 4], [77, 2], [81, 2], [84, 2], [81, 2], [79, 8],
+        [76, 2], [79, 2], [84, 3], [86, 1], [88, 4], [84, 4], [81, 2], [84, 2], [83, 2], [81, 2], [79, 8],
+        [81, 3], [79, 1], [77, 2], [81, 2], [79, 3], [77, 1], [76, 2], [74, 2], [76, 3], [74, 1], [76, 2], [79, 2], [81, 8],
+        [81, 3], [83, 1], [84, 2], [81, 2], [83, 3], [84, 1], [86, 4], [88, 2], [86, 2], [84, 2], [79, 2], [84, 8],
+      ],
+      chords: 'CAFGCAFGFGEAFGCC',
+    },
+    battle: {
+      bpm: 150,
+      melody: [
+        [69, 1], [69, 1], [72, 1], [69, 1], [76, 2], [74, 1], [72, 1], [77, 2], [76, 1], [74, 1], [72, 2], [69, 2],
+        [79, 2], [77, 1], [76, 1], [74, 1], [76, 1], [77, 1], [79, 1], [68, 2], [71, 2], [76, 4],
+        [69, 1], [72, 1], [76, 1], [81, 1], [79, 1], [76, 1], [72, 1], [76, 1], [77, 1], [81, 1], [84, 1], [81, 1], [77, 2], [76, 2],
+        [74, 1], [79, 1], [83, 1], [86, 1], [84, 2], [83, 2], [83, 2], [80, 2], [76, 4],
+      ],
+      chords: 'AFGEAFGE',
+      drive: true,
+    },
+  };
+  // 每个和弦：[根音, 五音]（低音）和分解和弦用的三个音
+  const BASS = { C: [48, 55], A: [45, 52], F: [41, 48], G: [43, 50], E: [40, 47] };
+  const ARP = { C: [60, 64, 67], A: [57, 60, 64], F: [57, 60, 65], G: [55, 59, 62], E: [56, 59, 64] };
+  for (const k in TUNES) {
+    const tu = TUNES[k];
+    tu.lead = [];
+    let pos = 0;
+    for (const [m, len] of tu.melody) { tu.lead[pos] = [m, len]; pos += len; }
+    tu.steps = pos;
+    tu.step = 60 / tu.bpm / 2;
+  }
+  let tune = TUNES.love, timer = null, nextT = 0, step = 0;
 
   function playStep(i, t) {
-    const bus = A.bgmBus, ch = CHORDS[i >> 3];
-    if (LEAD[i]) {
-      tone({ t, f: mf(LEAD[i][0]), dur: STEP * LEAD[i][1] * 0.9, vol: 0.08, bus });
-      tone({ t, type: 'triangle', f: mf(LEAD[i][0]), dur: STEP * LEAD[i][1] * 0.9, vol: 0.12, bus });
+    const bus = A.bgmBus, ch = tune.chords[i >> 3], L = tune.lead[i], ST = tune.step;
+    if (tune.drive) {
+      if (L) tone({ t, f: mf(L[0]), dur: ST * L[1] * 0.8, vol: 0.09, bus });
+      tone({ t, type: 'triangle', f: mf(BASS[ch][i % 2 ? 1 : 0]), dur: ST * 0.9, vol: 0.3, bus });
+      noise({ t, dur: 0.02, f: 8000, filter: 'highpass', vol: i % 2 ? 0.05 : 0.1, bus });
+      if (i % 4 === 0) tone({ t, type: 'sine', f: 150, f2: 40, dur: 0.12, vol: 0.45, bus });
+      if (i % 8 === 4) noise({ t, dur: 0.1, f: 2500, vol: 0.18, bus });
+      return;
     }
-    if (i % 4 === 0) tone({ t, type: 'triangle', f: mf(BASS[ch][(i >> 2) % 2]), dur: STEP * 3.4, vol: 0.28, bus });
-    tone({ t, type: 'sine', f: mf(ARP[ch][[0, 1, 2, 1][i % 4]] + 12), dur: STEP * 0.9, vol: 0.05, bus });   // 八音盒一样的分解和弦
+    if (L) {
+      tone({ t, f: mf(L[0]), dur: ST * L[1] * 0.9, vol: 0.08, bus });
+      tone({ t, type: 'triangle', f: mf(L[0]), dur: ST * L[1] * 0.9, vol: 0.12, bus });
+    }
+    if (i % 4 === 0) tone({ t, type: 'triangle', f: mf(BASS[ch][(i >> 2) % 2] + (ch === 'F' || ch === 'E' ? 12 : 0)), dur: ST * 3.4, vol: 0.28, bus });
+    tone({ t, type: 'sine', f: mf(ARP[ch][[0, 1, 2, 1][i % 4]] + 12), dur: ST * 0.9, vol: 0.05, bus });   // 八音盒一样的分解和弦
     if (i % 2) noise({ t, dur: 0.02, f: 9000, filter: 'highpass', vol: 0.04, bus });
   }
 
   function schedule() {
     while (nextT < A.ctx.currentTime + 0.12) {
       playStep(step, nextT);
-      nextT += STEP;
-      step = (step + 1) % STEPS;
+      nextT += tune.step;
+      step = (step + 1) % tune.steps;
     }
   }
 
-  A.startBgm = () => {
-    if (!A.ctx || A.bgmOn) return;
+  // name：'love' | 'battle'；正在放别的曲子时直接切换
+  A.startBgm = (name = 'love') => {
+    if (!A.ctx) return;
+    if (A.bgmOn && tune === TUNES[name]) return;
+    A.stopBgm();
+    tune = TUNES[name];
     A.bgmOn = true;
     nextT = A.ctx.currentTime + 0.06;
     step = 0;
@@ -200,8 +257,6 @@
     clearInterval(timer);
     timer = null;
   };
-
-  A.toggleBgm = () => (A.bgmOn ? A.stopBgm() : A.startBgm());
 
   // ---------- 音频文件 ----------
   const bufs = {};

@@ -174,6 +174,7 @@
   const unlock = () => G.audio && G.audio.unlock();
 
   canvas.addEventListener('pointerdown', e => { e.preventDefault(); unlock(); call('down', e); });
+  canvas.addEventListener('pointermove', e => call('move', e));
   canvas.addEventListener('pointerup', e => { unlock(); call('up', e); });
   canvas.addEventListener('pointercancel', e => call('up', e));
   window.addEventListener('touchend', unlock, { passive: true });

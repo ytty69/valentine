@@ -1,2 +1,8 @@
-// 网址后加 ?skip 可以跳过开场动画，直接进「我们的家」，方便调试
-G.start(/[?&]skip/.test(location.search) ? G.Home() : G.Intro());
+// 调试用：网址后加 ?skip 直接进「我们的家」；?road 带齐装备直接上路；?battle 满装备 + 特殊道具直接打恶龙
+const Q = location.search;
+if (/[?&](road|battle)/.test(Q)) {
+  const g = G.GAME;
+  ['slingshot', 'marbles', 'pan', 'cape'].forEach(id => g.gear.add(id));
+  Object.assign(g, { weapon: /battle/.test(Q) ? 3 : 1, atk: 2, hpBonus: /battle/.test(Q) ? 3 : 2, special: /battle/.test(Q) });
+}
+G.start(/[?&]battle/.test(Q) ? G.Battle() : /[?&]road/.test(Q) ? G.Journey() : /[?&]skip/.test(Q) ? G.Home() : G.Intro());
