@@ -241,15 +241,14 @@
       // 他
       let hx = bx;
       const chairDown = e > WT.chairDown, sit = w && w.sit;
-      if (chairDown) drawChair(sx(CHAIR_X), feet, 'back');   // 椅背和后腿在他后面
+      if (chairDown && !sit) drawChair(sx(CHAIR_X), feet);   // 椅子放好了
       if (!w || !w.hidden) {
         if (w) hx = sx(w.x);
         const kneel = e > 0.3 && e < 2.4, crying = e < 3.4;
         if (sit) drawSitting(sx(CHAIR_X), feet);   // 侧身朝左，面朝花圃坐着
         else ART.drawHero(P.boy, hx, feet + (kneel ? 5 : 0), { flip: w ? w.flip : true, walk: w ? w.walk : c.moving, rose: !S.planted, tears: crying, ang: kneel ? -0.12 : 0 });
-        if (w && w.carry) { const cx = hx + (w.flip ? -18 : 18); drawChair(cx, feet - 3, 'back'); drawChair(cx, feet - 3, 'front'); }   // 搬着椅子
+        if (w && w.carry) drawChair(hx + (w.flip ? -14 : 14), feet - 4);   // 搬着椅子
       }
-      if (chairDown) drawChair(sx(CHAIR_X), feet, 'front');   // 椅面和前腿
       // 小狗（和之前一样的小柴犬，走路时一蹦一蹦）
       if (dg) { if (dg.lie) G.draw(ART.dogLie(), sx(dg.x) - 11, feet - 11, 1, dg.flip); else G.draw(ART.dog(), sx(dg.x) - 9, feet - 17 + dg.dy, 1, dg.flip); }
       const bx2 = hx;
@@ -293,24 +292,10 @@
       if (e < WT.carryTo + 0.4) return { x: lerp(DOOR_X + 4, DOG_SIT_X, (e - WT.out - 0.2) / (WT.carryTo - WT.out + 0.2)), dy: hop, flip: true };   // 跟着他过去
       return { x: DOG_SIT_X, dy: 0, flip: false, lie: e > WT.sit + 0.6 };                                    // 最后趴在他脚边
     }
-    // 木椅子（原分辨率，侧面看，朝左：椅背在右边）。part：'back' 椅背和后腿 / 'front' 椅面和前腿
-    const SEAT = 9;   // 椅面离地高度
-    function drawChair(cx, g, part) {
-      const W = '#a06a46', L = '#c08a5a', H = '#d8a878', D = '#7a4a30', st = g - SEAT;
-      if (part === 'back') {
-        G.rect(cx + 6, st - 14, 2, SEAT + 14, W); G.rect(cx + 8, st - 14, 1, SEAT + 14, D);   // 后腿连着椅背
-        G.rect(cx + 5, st - 15, 4, 1, H);                                                     // 椅背顶
-      } else {
-        G.rect(cx - 8, st, 16, 2, L); G.rect(cx - 8, st, 16, 1, H); G.rect(cx - 8, st + 2, 16, 1, D);   // 椅面
-        G.rect(cx - 8, st + 3, 2, SEAT - 3, W);                                                        // 前腿
-        G.rect(cx - 6, st + 6, 12, 1, D);                                                              // 横撑
-      }
-    }
-    // 他侧身坐在椅子上（侧面坐姿图：大腿平放，小腿垂下，脚悬空）
-    function drawSitting(cx, g) {
-      const img = P.boySit, st = g - SEAT;
-      if (img && img.complete && img.naturalWidth) G.ctx.drawImage(img, cx - 13, st - 38);
-    }
+    // 椅子和坐姿都用图片（坐姿图里已经带着椅子）；图的脚底在第 41 行，椅子在图里居中
+    const imgOk = i => i && i.complete && i.naturalWidth;
+    function drawChair(cx, g) { if (imgOk(P.chair)) G.ctx.drawImage(P.chair, cx - 16, g - 41); }
+    function drawSitting(cx, g) { if (imgOk(P.boySit)) G.ctx.drawImage(P.boySit, cx - 16, g - 41); }
     // 小狗的位置：e 是到家后过了几秒。1.8~2.2 秒从门口（x 43）跑到左边，之后绕着两人（中心 HUG_X，半径 18）转圈
     function dogAt(e) {
       if (e < 1.8 || !ART.dog) return null;

@@ -29,7 +29,8 @@
     SPR = {
       // 换图后把 v 加 1
       boy: loadImg('assets/hero_boy.png?v=1'),
-      boySit: loadImg('assets/hero_boy_sit.png?v=1'),     // 侧面坐姿（朝左，脚悬空），隐藏结局里坐着看花
+      boySit: loadImg('assets/hero_boy_sit.png?v=2'),     // 侧面坐在椅子上（朝左，连椅子一起），隐藏结局里坐着看花
+      chair: loadImg('assets/chair.png?v=1'),             // 同一把椅子（单独），搬着走和刚放下时用
       girl: loadImg('assets/hero_girl.png?v=1'),
       girlBoss: loadImg('assets/hero_girl_boss.png?v=1'),
       girlAngel: loadImg('assets/hero_girl_angel.png?v=1'),
