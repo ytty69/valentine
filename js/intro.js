@@ -22,6 +22,33 @@
   const T = { settle: 5, dark: 6.8, roar: 8.4, grab: 9.6, flyAway: 9.9, chase: 10, end: 14.8, fade: 0.6 };
   const DAY = ['#8fd0f5', '#a6daf6', '#bfe5f7', '#ffdce8', '#ffc8da'];
 
+  // 「开启冒险」页的他：着急地来回踱步 → 停下来抹眼泪、急得跺脚，5 秒一轮
+  function drawWorriedBoy(img, cx, feet, t) {
+    const c = t % 5, P = G.ART;
+    if (c < 2.6) {
+      // 来回踱步（左右各走一趟），头上冒汗
+      const k = c / 2.6, x = cx + Math.sin(k * Math.PI * 2) * 22, left = Math.cos(k * Math.PI * 2) < 0;
+      P.drawHero(img, x, feet, { flip: left, walk: true });
+      const sx = Math.round(x) + (left ? -11 : 10), sy = feet - 38 + Math.floor((c * 6) % 4);
+      G.rect(sx, sy, 2, 3, '#bfe9ff'); G.rect(sx, sy + 3, 1, 1, '#bfe9ff');
+      return;
+    }
+    // 站住哭：身子一抖一抖，两行眼泪往下掉，时不时急得跳一下
+    const s = c - 2.6, stomp = s > 1.6 && s < 2.2 ? -Math.round(Math.abs(Math.sin((s - 1.6) * Math.PI * 3)) * 3) : 0;
+    const shake = Math.floor(t * 10) % 2;
+    P.drawHero(img, cx + shake, feet, { dy: stomp });
+    const ex = [cx - 5 + shake, cx + 4 + shake], ey = feet - 19 + stomp;
+    for (const x of ex) {
+      G.rect(x, ey, 1, 2, '#7cc8ff');
+      for (let i = 0; i < 2; i++) {
+        const p = ((s * 1.8 + i * 0.5) % 1), y = ey + 2 + Math.round(p * 16);
+        if (y < feet - 2) G.rect(x + (x < cx ? -Math.round(p * 3) : Math.round(p * 3)), y, 2, 2, '#7cc8ff');
+      }
+    }
+    // 「呜呜…」小字
+    if (Math.floor(t * 2) % 2) G.text('呜呜…', cx + 22, feet - 44, { color: '#ffffff', align: 'center', shadow: '#1b1433' });
+  }
+
   G.Intro = function () {
     const A = G.audio, ART = G.ART, P = ART.sprites();
     const S = { phase: 'start', t: 0, pt: 0, parts: [], floats: [], hops: {}, bubbles: {}, leaving: 0, gone: false, ei: 0 };
@@ -222,7 +249,7 @@
           ART.drawHero(P.girl, W / 2 + 14, feet, { dy: -(Math.floor(G.t * 2) % 2) });
           ART.drawHero(P.boy, W / 2 - 14, feet, { dy: -(Math.floor(G.t * 2 + 1) % 2) });
         } else if (S.phase === 'title') {
-          ART.drawHero(P.boy, W / 2, feet);
+          drawWorriedBoy(P.boy, W / 2, feet, S.pt);
         } else {
           const gx = girlX(t, W2), bx = boyX(t, W2), gxPrev = girlX(t - 0.05, W2), bxPrev = boyX(t - 0.05, W2);
           const running = t > 0.4 && t < T.settle + 0.5;
