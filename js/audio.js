@@ -4,9 +4,35 @@
   const VOL = 0.6;
   const mf = A.mf = m => 440 * Math.pow(2, (m - 69) / 12);
 
+  // 一段无声的 wav：iPhone 上同时用 <audio> 播放它，网页声音就走「媒体播放」通道，不会被侧边的静音键静掉
+  function silentWav() {
+    const n = 4000, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+    const w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+    w(36, 'data'); v.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+  function playSilent() {
+    try {
+      if (!A.silentEl) {
+        A.silentEl = new Audio(silentWav());
+        A.silentEl.loop = true;
+        A.silentEl.setAttribute('playsinline', '');
+        A.silentEl.setAttribute('webkit-playsinline', '');
+      }
+      if (A.silentEl.paused) { const p = A.silentEl.play(); if (p && p.catch) p.catch(() => {}); }
+    } catch (e) {}
+  }
+
   // 必须在用户点击/触摸时调用（iOS / 安卓禁止自动播放有声音频）
   A.unlock = function () {
     try {
+      playSilent();
+      // iOS 16.4+：让网页声音不受静音键影响（要在创建 AudioContext 之前设置）
+      try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
       if (!A.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
@@ -21,8 +47,6 @@
         A.noiseBuf = A.ctx.createBuffer(1, len, A.ctx.sampleRate);
         const d = A.noiseBuf.getChannelData(0);
         for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-        // iOS 16.4+：让网页声音不受静音键影响
-        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
       }
       if (A.ctx.state !== 'running') {
         const p = A.ctx.resume();
@@ -294,5 +318,6 @@
     if (!A.ctx) return;
     const p = document.hidden ? A.ctx.suspend() : A.ctx.resume();
     if (p && p.catch) p.catch(() => {});
+    if (A.silentEl) { if (document.hidden) A.silentEl.pause(); else playSilent(); }
   });
 })();
