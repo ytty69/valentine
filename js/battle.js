@@ -1076,6 +1076,13 @@
       _state: S,
       _dbg: { solidAt, foes, F },   // 自动测试用
     };
+    // 调试：直接从「刚打败恶龙」开始（正常结局）
+    if (BOSS && opt.won) {
+      boy.x = 120; boy.y = F(); S.cam = G.clamp(boy.x - G.W * 0.35, 0, LW - G.W);
+      S.phase = 'fight';
+      dr.hp = 0;
+      win();
+    }
     // 调试：直接从通关后的「找宝箱」开始
     if (BOSS && opt.explore) {
       dr.gone = true; dr.hp = 0; S.cage = false;
