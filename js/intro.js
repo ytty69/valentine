@@ -23,14 +23,23 @@
   const DAY = ['#8fd0f5', '#a6daf6', '#bfe5f7', '#ffdce8', '#ffc8da'];
 
   // 「开启冒险」页的他：着急地来回踱步 → 停下来抹眼泪、急得跺脚，5 秒一轮
+  // 汗滴的像素图：k 描边 / b 水蓝 / w 高光
+  const SWEAT = ['..k..', '.kbk.', '.kbk.', 'kwbbk', 'kwbbk', 'kbbbk', '.kkk.'];
+  const SWEAT_C = { k: '#1b4a7a', b: '#7cc8ff', w: '#ffffff' };
   function drawWorriedBoy(img, cx, feet, t) {
     const c = t % 5, P = G.ART;
     if (c < 2.6) {
       // 来回踱步（左右各走一趟），头上冒汗
       const k = c / 2.6, x = cx + Math.sin(k * Math.PI * 2) * 22, left = Math.cos(k * Math.PI * 2) < 0;
       P.drawHero(img, x, feet, { flip: left, walk: true });
-      const sx = Math.round(x) + (left ? -11 : 10), sy = feet - 38 + Math.floor((c * 6) % 4);
-      G.rect(sx, sy, 2, 3, '#bfe9ff'); G.rect(sx, sy + 3, 1, 1, '#bfe9ff');
+      // 漫画式的大汗滴（深色描边 + 白色高光）贴在额头边上，一颗小汗珠往外甩
+      const d = left ? -1 : 1, sx = Math.round(x) + d * 15 - 5, sy = feet - 32 + (Math.floor(c * 4) % 2);
+      SWEAT.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== '.') G.rect(sx + i * 2, sy + j * 2, 2, 2, SWEAT_C[ch]); }));
+      const f = (c * 1.6) % 1;
+      if (f < 0.7) {
+        const fx = sx + 4 + d * Math.round(8 + f * 10), fy = sy - 4 + Math.round(f * f * 16);
+        G.rect(fx, fy, 3, 3, '#1b4a7a'); G.rect(fx + 1, fy, 1, 2, '#7cc8ff'); G.rect(fx + (d > 0 ? 0 : 2), fy, 1, 1, '#ffffff');
+      }
       return;
     }
     // 站住哭：身子一抖一抖，两行眼泪往下掉，时不时急得跳一下
