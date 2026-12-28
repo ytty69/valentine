@@ -142,6 +142,50 @@
 
     later(0.5, () => D.open(TEXT.start));
 
+    // ---------- 迷雾森林的雾：进森林后越往里越浓，快到沙漠时散开 ----------
+    const fogAt = wx => {
+      const a = G.clamp((wx - FOREST - 10) / (DESERT - FOREST - 70), 0, 1), b = G.clamp((DESERT + 6 - wx) / 36, 0, 1);
+      return Math.min(a * a * (3 - 2 * a), b);
+    };
+    const q = v => Math.round(v * 6) / 6;   // 透明度分几档，保持像素风
+    // 背景层：整片泛白 + 贴地的一层厚雾 + 飘动的雾团（画在半分辨率缓冲上，在人物后面）
+    function drawFogBack(cam, d) {
+      const { W2, H2, gy } = d;
+      for (let i = 0; i < W2; i += 2) {
+        const wx = i + cam, f = fogAt(wx);
+        if (f < 0.03) continue;
+        G.ctx.fillStyle = `rgba(226,232,238,${q(f) * 0.55})`;
+        G.ctx.fillRect(i, 0, 2, H2);
+        const top = Math.round(gy - 14 - f * 18 + Math.sin((wx + G.t * 8) * 0.07) * 3 + Math.sin((wx - G.t * 5) * 0.19) * 2);
+        G.ctx.fillStyle = `rgba(240,244,248,${q(f) * 0.6})`;
+        G.ctx.fillRect(i, top, 2, gy + 4 - top);
+      }
+      // 雾团：慢慢往右飘
+      G.ctx.fillStyle = 'rgba(248,250,252,0.35)';
+      for (let k = 0; k < 9; k++) {
+        const wx = FOREST + 20 + ((k * 47 + G.t * (4 + (k % 3) * 2)) % (DESERT - FOREST)), f = fogAt(wx);
+        if (f < 0.2) continue;
+        const x = Math.round(wx - cam), y = Math.round(gy - 20 - (k % 4) * 9 + Math.sin(G.t * 0.7 + k) * 2), w = 14 + (k % 3) * 6;
+        if (x < -w || x > W2 + w) continue;
+        G.ctx.globalAlpha = q(f);
+        G.ctx.fillRect(x - (w >> 1), y, w, 2);
+        G.ctx.fillRect(x - (w >> 1) + 3, y - 2, w - 6, 2);
+        G.ctx.fillRect(x - (w >> 1) + 2, y + 2, w - 4, 1);
+        G.ctx.globalAlpha = 1;
+      }
+    }
+    // 前景层：贴地的一缕薄雾从他脚边飘过（原分辨率、比较淡，不挡人）
+    function drawFogFront(cam, d) {
+      const { W2, gy } = d;
+      for (let i = 0; i < W2; i += 2) {
+        const wx = i + cam, f = fogAt(wx);
+        if (f < 0.1) continue;
+        const top = Math.round(gy - 6 + Math.sin((wx - G.t * 10) * 0.09) * 3);
+        G.ctx.fillStyle = `rgba(244,247,250,${q(f) * 0.32})`;
+        G.ctx.fillRect(i * 2, top * 2, 4, (gy + 6 - top) * 2);
+      }
+    }
+
     // ---------- 画场景 ----------
     function drawBg(cam, d) {
       const { W2, H2, gy } = d;
@@ -312,12 +356,14 @@
           if (p.life < 0.2 && Math.floor(G.t * 20) % 2) continue;
           G.rect(p.x - cam, p.y, p.s, p.s, p.c);
         }
+        drawFogBack(cam, d);
         G.ctx = main;
         ctx.drawImage(wb, 0, 0, W2 * 2, H2 * 2);
 
         // ---- 原分辨率：他、恶龙和她 ----
         const feet = (gy + FEET) * 2, bx = Math.round(b.x);
         ART.drawHero(P.boy, (bx - cam) * 2, feet, { flip: b.flip, dy: hopY('boy'), walk: b.walking, white: S.t - S.ouch < 0.2 });
+        drawFogFront(cam, d);
         const dxs = (DRAGON_X - cam) * 2;
         if (dxs > -120 && dxs < G.W + 20) {
           const dy = (gy - 84) * 2 + Math.round(Math.sin(G.t * 2) * 4), fr = ART.wingFrame(G.t, 7);
