@@ -290,6 +290,7 @@
           ART.logo(TEXT.title, ty, '#ff4d6d', 2, '#ffb3c6');
           if (blink) G.text('TAP TO START', W / 2, feet + 22, { color: '#ffffff', align: 'center', shadow: '#2a5a2a' });
           G.text('(记得打开声音哦)', W / 2, G.H - 22, { color: '#ffffff', align: 'center', shadow: '#2a5a2a' });
+          G.text('v' + G.VERSION, W - 4, G.H - 10, { color: '#ffffff', align: 'right' });   // 版本号：确认手机上是不是最新版
         } else if (S.phase === 'title') {
           const drop = (t0, ty) => Math.round(-40 + (ty + 40) * G.ease.outBounce(G.clamp((S.pt - t0) / 0.8, 0, 1)));
           ART.logo('LOVE', drop(0.3, 34), '#ff4d6d', 3, '#ffb3c6');
