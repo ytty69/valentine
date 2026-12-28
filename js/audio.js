@@ -167,6 +167,38 @@
       tone({ type: 'sawtooth', f: 80, f2: 400, dur: 0.8, vol: 0.1 });
       noise({ at: 0.6, dur: 0.6, f: 4000, f2: 300, vol: 0.3 });
     },
+    // ---- 隐藏结局「献祭」用的音效 ----
+    // 她在笼子里越来越亮：一个慢慢升高、带颤音的长音
+    glow() {
+      for (let k = 0; k < 10; k++) tone({ type: 'sine', f: mf(62 + k), dur: 0.32, at: k * 0.22, vol: 0.05 + k * 0.006 });
+      tone({ type: 'triangle', f: 147, f2: 587, dur: 2.2, vol: 0.07 });
+    },
+    // 笼子碎掉：一声闷响 + 铁条叮叮当当
+    shatter() {
+      noise({ dur: 0.5, f: 6000, f2: 400, vol: 0.45 });
+      tone({ type: 'sine', f: 120, f2: 40, dur: 0.3, vol: 0.4 });
+      [96, 91, 99, 94, 88].forEach((m, i) => tone({ type: 'square', f: mf(m), dur: 0.12, at: 0.05 + i * 0.07, vol: 0.04 }));
+    },
+    // 天使出现：像圣歌一样的和弦慢慢响起（D 大调，带一点悲伤的九音）
+    angel() {
+      [62, 66, 69, 74, 76].forEach((m, i) => {
+        tone({ type: 'sine', f: mf(m), dur: 2.4, at: 0.1 + i * 0.12, vol: 0.07 });
+        tone({ type: 'triangle', f: mf(m + 12), dur: 1.8, at: 0.1 + i * 0.12, vol: 0.03 });
+      });
+      [86, 90, 93, 98].forEach((m, i) => tone({ type: 'triangle', f: mf(m), dur: 0.3, at: 0.5 + i * 0.1, vol: 0.05 }));
+    },
+    // 她飞过去：呼地一声
+    whoosh() { noise({ dur: 0.7, f: 600, f2: 3000, filter: 'bandpass', vol: 0.35 }); },
+    // 特殊道具失效：两个往下走的音
+    fail() {
+      tone({ type: 'triangle', f: mf(69), dur: 0.3, vol: 0.14 });
+      tone({ type: 'triangle', f: mf(64), dur: 0.5, at: 0.28, vol: 0.14 });
+    },
+    // 护罩张开：往上走的琶音 + 嗡的一声
+    shield() {
+      [62, 66, 69, 74, 78, 81, 86].forEach((m, i) => tone({ type: 'triangle', f: mf(m), dur: 0.25, at: i * 0.05, vol: 0.09 }));
+      tone({ type: 'sine', f: 220, f2: 440, dur: 0.6, vol: 0.12 });
+    },
     gear() {
       [72, 76, 79, 84].forEach((m, i) => tone({ f: mf(m), dur: 0.1, at: i * 0.07, vol: 0.11 }));
       tone({ type: 'triangle', f: mf(88), dur: 0.4, at: 0.28, vol: 0.14 });

@@ -797,19 +797,20 @@
           // ---- 隐藏技能：献祭 ----
           if (S.phase === 'sacrifice') {
             const p = S.pt;
-            if (p > 0.2 && !S.saidAngel) { S.saidAngel = true; say(TEXT.angelSay, 'girl', 2.2); }
+            if (p > 0.2 && !S.saidAngel) { S.saidAngel = true; say(TEXT.angelSay, 'girl', 2.2); A.play('glow'); }
             if (p > 2.4 && girl.mode === 'cage') {
-              girl.mode = 'angel'; S.cage = false; G.flash = 0.6; G.shake = 3; A.play('transform');
+              girl.mode = 'angel'; S.cage = false; G.flash = 0.6; G.shake = 3; A.play('shatter'); A.play('angel');
               burst(cageX() - S.cam, fy - 24, 36, ['#ffffff', '#fff6d0', '#ffd1dc', '#7a7088'], 90);
               float(TEXT.skill, G.W / 2, 70, '#fff6d0', 2.6);
             }
-            if (p > 3.4 && !S.saidNoSpecial) { S.saidNoSpecial = true; if (GAME.special) float(TEXT.noSpecial, G.W / 2, 92, '#c8c0d0', 2.4); }
+            if (p > 3.2 && !S.flew) { S.flew = true; A.play('whoosh'); }
+            if (p > 3.4 && !S.saidNoSpecial) { S.saidNoSpecial = true; if (GAME.special) { float(TEXT.noSpecial, G.W / 2, 92, '#c8c0d0', 2.4); A.play('fail'); } }
             if (girl.mode === 'angel' && p > 3.2) {
               girl.x += (boy.x - girl.x) * Math.min(1, dt * 2.5);
               girl.y += (boy.y - 46 - girl.y) * Math.min(1, dt * 2.5);
             }
             if (p > 5.2) {
-              S.shield = true; A.play('sparkle'); A.play('roar');
+              S.shield = true; A.play('shield'); A.play('roar');
               burst(boy.x - S.cam, boy.y - 16, 24, ['#ffffff', '#ffd1dc', '#ff8fb3'], 70);
               setPhase('fight');
             }
