@@ -1,4 +1,4 @@
-/* 开场：「小邹老公的情人节大冒险」→ 两人在花园里玩 → 天突然变黑，恶龙飞来把她抓走 → 「开启冒险」
+/* 开场：「小邹老公的情人节大冒险」→ 两人在花园里玩 → 天突然变黑，恶龙飞来把老婆大人抓走 → 「开启冒险」
    场景画在一半分辨率的离屏画布上再放大 2 倍；两个角色和文字画在原分辨率上 */
 (function () {
   // ================= 文字都在这里，改这里就行 =================
@@ -7,7 +7,7 @@
     title: '情人节大冒险',
     caught: '抓到你啦~',
     help: '救命呀！',
-    shout: '放开她！！',
+    shout: '放开老婆大人！！',
   };
   // 字幕 [开始秒, 结束秒, 文字]
   const CAPTIONS = [
@@ -15,8 +15,8 @@
     [2.6, 4.8, '我们在花园里追着玩~'],
     [7, 8.6, '咦？天怎么突然黑了…'],
     [8.6, 9.8, '是恶龙！！'],
-    [12, 13.4, '她被恶龙抓走了…'],
-    [13.4, 14.8, '我一定要把她救回来！'],
+    [12, 13.4, '老婆大人被恶龙抓走了…'],
+    [13.4, 14.8, '一定要把老婆大人救回来！'],
   ];
   // ---------- 剧情时间轴（秒） ----------
   const T = { settle: 5, dark: 6.8, roar: 8.4, grab: 9.6, flyAway: 9.9, chase: 10, end: 14.8, fade: 0.6 };
@@ -220,7 +220,7 @@
         const feet = (gy + 4) * 2, W = G.W;
         if (S.phase === 'start') {
           ART.drawHero(P.girl, W / 2 + 14, feet, { dy: -(Math.floor(G.t * 2) % 2) });
-          ART.drawHero(P.boy, W / 2 - 14, feet);
+          ART.drawHero(P.boy, W / 2 - 14, feet, { dy: -(Math.floor(G.t * 2 + 1) % 2) });
         } else if (S.phase === 'title') {
           ART.drawHero(P.boy, W / 2, feet);
         } else {
@@ -270,9 +270,9 @@
           if (S.pt > 1.3) G.text('~ ' + TEXT.title + ' ~', W / 2, 86, { color: '#ffb3c6', align: 'center', shadow: '#1b1433' });
           if (S.pt > 1.5) {
             const on = S.leaving ? Math.floor(G.t * 12) % 2 : blink;
-            if (on) G.text('TAP TO START', W / 2, feet + 22, { color: '#ffffff', align: 'center', shadow: '#1b1433' });
-            G.text('点击开启', W / 2, feet + 38, { color: '#ffd23f', align: 'center', shadow: '#1b1433', wave: true });
-            G.text('解救老婆大人的冒险旅程', W / 2, feet + 54, { color: '#ffd23f', align: 'center', shadow: '#1b1433', wave: true });
+            if (on) G.text('TAP TO START', W / 2, 112, { color: '#ffffff', align: 'center', shadow: '#1b1433' });
+            G.text('点击开启', W / 2, 132, { color: '#ffd23f', align: 'center', shadow: '#1b1433', wave: true });
+            G.text('解救老婆大人的冒险旅程', W / 2, 148, { color: '#ffd23f', align: 'center', shadow: '#1b1433', wave: true });
           }
         }
       },
