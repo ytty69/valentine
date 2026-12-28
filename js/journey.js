@@ -236,7 +236,7 @@
         G.rect(px - 6, feet - 2, 12, 3, '#6e4630'); G.rect(px - 4, feet - 3, 8, 1, '#8a5a3c');
         ART.rose(px, feet - 2, 2);
       } else if (e > 0.4) G.rect(px - 5, feet - 2, 10, 2, '#6e4630');   // 挖开的小坑
-      const sx = x => Math.round((x - cam) * 2);
+      const sx = x => (Math.round(x) - cam) * 2;   // 先取整到背景的像素格，人物和背景一起移动，不会抖
       const w = e < 0 ? null : walkerAt(e), dg = e < 0 ? null : dogWalk(e);
       // 他
       let hx = bx;
@@ -251,7 +251,7 @@
       }
       if (chairDown) drawChair(sx(CHAIR_X), feet, 'front');   // 椅面和前腿
       // 小狗（和之前一样的小柴犬，走路时一蹦一蹦）
-      if (dg) G.draw(ART.dog(), sx(dg.x) - 9, feet - 17 + dg.dy, 1, dg.flip);
+      if (dg) { if (dg.lie) G.draw(ART.dogLie(), sx(dg.x) - 11, feet - 11, 1, dg.flip); else G.draw(ART.dog(), sx(dg.x) - 9, feet - 17 + dg.dy, 1, dg.flip); }
       const bx2 = hx;
       for (const h of S.hearts) {
         if (h.life < 0.2 && Math.floor(G.t * 20) % 2) continue;
@@ -291,30 +291,25 @@
         return { x: DOOR_X + 9 + Math.cos(a) * 5 - 5, dy: Math.round(s * 2) + hop, flip: s > 0 };
       }
       if (e < WT.carryTo + 0.4) return { x: lerp(DOOR_X + 4, DOG_SIT_X, (e - WT.out - 0.2) / (WT.carryTo - WT.out + 0.2)), dy: hop, flip: true };   // 跟着他过去
-      return { x: DOG_SIT_X, dy: 0, flip: false, sit: e > WT.sit };                                           // 坐在他脚边，和他一起望着花
+      return { x: DOG_SIT_X, dy: 0, flip: false, lie: e > WT.sit + 0.6 };                                    // 最后趴在他脚边
     }
     // 木椅子（原分辨率，侧面看，朝左：椅背在右边）。part：'back' 椅背和后腿 / 'front' 椅面和前腿
-    const SEAT = 15;   // 椅面离地高度
+    const SEAT = 9;   // 椅面离地高度
     function drawChair(cx, g, part) {
-      const K = '#3a2418', W = '#a06a46', L = '#c08a5a', H = '#d8a878', D = '#7a4a30', st = g - SEAT;
+      const W = '#a06a46', L = '#c08a5a', H = '#d8a878', D = '#7a4a30', st = g - SEAT;
       if (part === 'back') {
-        G.rect(cx + 6, g - 38, 6, 38, K); G.rect(cx + 7, g - 37, 4, 37, W); G.rect(cx + 7, g - 37, 1, 37, H);        // 后腿连着椅背
-        G.rect(cx + 4, g - 39, 9, 4, K); G.rect(cx + 5, g - 38, 7, 2, L);                                             // 椅背顶
-        G.rect(cx + 5, g - 30, 3, 2, K); G.rect(cx + 5, g - 23, 3, 2, K);                                             // 椅背横档的截面
+        G.rect(cx + 6, st - 14, 2, SEAT + 14, W); G.rect(cx + 8, st - 14, 1, SEAT + 14, D);   // 后腿连着椅背
+        G.rect(cx + 5, st - 15, 4, 1, H);                                                     // 椅背顶
       } else {
-        G.rect(cx - 11, st - 1, 22, 6, K); G.rect(cx - 10, st, 20, 4, L); G.rect(cx - 10, st, 20, 1, H);             // 厚椅面
-        G.rect(cx - 10, st + 4, 6, SEAT - 4, K); G.rect(cx - 9, st + 5, 4, SEAT - 5, D);                              // 前腿
-        G.rect(cx - 4, st + 9, 12, 2, K);                                                                             // 腿之间的横撑
+        G.rect(cx - 8, st, 16, 2, L); G.rect(cx - 8, st, 16, 1, H); G.rect(cx - 8, st + 2, 16, 1, D);   // 椅面
+        G.rect(cx - 8, st + 3, 2, SEAT - 3, W);                                                        // 前腿
+        G.rect(cx - 6, st + 6, 12, 1, D);                                                              // 横撑
       }
     }
-    // 他侧身坐在椅子上：上半身用侧面图（去掉腿），大腿平放在椅面上，小腿垂下来
+    // 他侧身坐在椅子上（侧面坐姿图：大腿平放，小腿垂下，脚悬空）
     function drawSitting(cx, g) {
-      const img = P.boySide, st = g - SEAT, hipX = cx + 2;
-      if (img && img.complete && img.naturalWidth) G.ctx.drawImage(img, 0, 0, 32, 34, hipX - 16, st - 34, 32, 34);
-      const PANT = '#2f2f41', PK = '#1b1a26';
-      G.rect(hipX - 11, st - 6, 12, 6, PK); G.rect(hipX - 10, st - 5, 11, 4, PANT);   // 大腿
-      G.rect(hipX - 12, st - 5, 6, SEAT + 3, PK); G.rect(hipX - 11, st - 4, 4, SEAT + 1, PANT);   // 小腿
-      G.rect(hipX - 15, g - 3, 8, 3, PK); G.rect(hipX - 14, g - 2, 6, 1, '#424257');   // 鞋
+      const img = P.boySit, st = g - SEAT;
+      if (img && img.complete && img.naturalWidth) G.ctx.drawImage(img, cx - 13, st - 38);
     }
     // 小狗的位置：e 是到家后过了几秒。1.8~2.2 秒从门口（x 43）跑到左边，之后绕着两人（中心 HUG_X，半径 18）转圈
     function dogAt(e) {

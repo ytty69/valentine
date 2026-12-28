@@ -100,6 +100,22 @@
   const DOG_PAL = { k: '#2a1a0e', o: '#e0904a', l: '#f2c07a', d: '#a0552a', w: '#fbe9cf', r: '#c0392b', y: '#ffd23f', e: '#1b1209', n: '#1b1209', p: '#ff7a8a' };
   const DOG = () => dogSpr || (dogSpr = G.makeSprite(DOG_ROWS, DOG_PAL));
   G.ART.dog = DOG;   // 两个结局里小狗也会跑出来
+  // 趴着的小柴犬（隐藏结局：最后趴在他脚边）
+  const DOG_LIE_ROWS = [
+    '...k....k.............',
+    '..kok..kok............',
+    '..kdokkodk........kkk.',
+    '..kdlllldk.......kowok',
+    '.kolllllookkkkkkkoowok',
+    '.kooeooeookooooooooowk',
+    '.knwwoooookoooooooodok',
+    '..kwwwwoookoooooooddk.',
+    '...kkkkkrrkwoooooddk..',
+    '.kwwwwkwwwwwwwkkwwwk..',
+    '.kkkkkkkkkkkkkk.kkkk..',
+  ];
+  let dogLieSpr = null;
+  G.ART.dogLie = () => dogLieSpr || (dogLieSpr = G.makeSprite(DOG_LIE_ROWS, DOG_PAL));
   const FAIRY = [326, 334, 342, 350, 358, 366, 374, 382, 390, 398, 406, 414, 422, 430, 438, 446, 454];   // 卧室墙上爱心小灯的 x
   // 玄关的柜子和上面的瓶瓶罐罐：[离柜子左边的距离, 宽, 高, 瓶身颜色, 瓶盖颜色]，第一瓶是他拿来喷的香水
   const CAB_X = 69, CAB_W = 25, CAB_H = 17, CAB_STAND = 63;

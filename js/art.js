@@ -29,7 +29,7 @@
     SPR = {
       // 换图后把 v 加 1
       boy: loadImg('assets/hero_boy.png?v=1'),
-      boySide: loadImg('assets/hero_boy_side.png?v=1'),   // 侧面（朝左），隐藏结局里坐着看花
+      boySit: loadImg('assets/hero_boy_sit.png?v=1'),     // 侧面坐姿（朝左，脚悬空），隐藏结局里坐着看花
       girl: loadImg('assets/hero_girl.png?v=1'),
       girlBoss: loadImg('assets/hero_girl_boss.png?v=1'),
       girlAngel: loadImg('assets/hero_girl_angel.png?v=1'),
