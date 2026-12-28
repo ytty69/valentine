@@ -513,7 +513,7 @@
   const DRAGON_W = 52, DRAGON_H = 42;
   const DPAL = {
     body: '#7a2a8a', dark: '#4e1a5e', light: '#a64ab4', belly: '#f2c27a', bellyD: '#d09a50',
-    wing: '#d0506e', wingD: '#8e2a4a', horn: '#f3e2c0', eye: '#ffd23f', ink: '#1a0a1e', tooth: '#ffffff',
+    wing: '#d0506e', wingD: '#8e2a4a', horn: '#f3e2c0', hornC: '#4a3f5c', eye: '#ffd23f', ink: '#1a0a1e', tooth: '#ffffff',
   };
   const WINGS = [
     [[24, 21], [14, 2], [19, 9], [24, 0], [28, 10], [36, 3], [36, 12], [41, 11], [33, 20]],   // 抬起
@@ -548,8 +548,8 @@
     ell(4.5, 15, 4.5, 3, DPAL.body);
     ell(9, 11, 4, 1.6, DPAL.light);
     // 角
-    poly([[10, 9], [17, 1], [14, 10]], DPAL.horn);
-    poly([[7, 9], [9, 2], [10, 10]], DPAL.horn);
+    poly([[10, 9], [17, 1], [14, 10]], DPAL.hornC);   // 角：深灰紫色（不要白色）
+    poly([[7, 9], [9, 2], [10, 10]], DPAL.hornC);
     // 前腿（抓人的爪子在这里）
     px(18, 31, 5, 6, DPAL.body); px(17, 36, 7, 2, DPAL.horn);
     // 近处的翅膀：膜 + 翼骨

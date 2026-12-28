@@ -738,6 +738,7 @@
               f.leap = 0.5;
             }
             if (f.leap > 0) { f.leap -= dt; moveX(f, f.dir * 55 * dt, f.hw, f.h); }
+            if (f.knock > 0) { f.knock -= dt; moveX(f, f.kdir * 150 * dt, f.hw, f.h); }   // 被护罩弹开
             // 红小鬼：朝他扔火球
             if (f.k === 'r' && (f.cd -= dt) <= 0 && Math.abs(boy.x - f.x) < 130) {
               f.cd = 1.3 + Math.random() * 0.4;
@@ -745,6 +746,17 @@
               // 瞄准他现在站的位置扔（飞行约 0.85 秒）
               S.fire.push({ x: f.x, y: f.y - 12, vx: G.clamp((boy.x - f.x) / 0.85, -120, 120), vy: -110, g: 260, small: true });
               A.play('fireball');
+            }
+          }
+          // 天使的护罩：小怪一碰到就被弹开，伤不到他
+          if (S.shield) {
+            const dx = f.x - boy.x, dy = (f.y - f.h / 2) - (boy.y - 16);
+            if (Math.hypot(dx, dy) < 28 + f.hw) {
+              const s = Math.sign(dx) || 1;
+              if (f.k === 'b') { f.x0 += s * 40; f.dive = 0; }
+              else { f.kdir = s; f.knock = 0.35; f.leap = 0; f.vy = -180; f.jcd = 1.2; }
+              if (!f.bounceT || S.t - f.bounceT > 0.3) { f.bounceT = S.t; A.play('blip'); burst(f.x - S.cam, f.y - f.h / 2, 8, ['#ffffff', '#ffd1dc', '#ff8fb3']); }
+              continue;
             }
           }
           // 碰到他：从上面踩下去就踩扁，否则他受伤
