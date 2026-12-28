@@ -92,6 +92,7 @@
     const AUTO = DRIVE || WALK;
     const WALK_STOP = 112, PLANT_X = 96;   // 他停下的位置、种花的位置（院子里雪人右边的小花圃）
     const CAR_STOP = 108;        // 车停在花圃右边的空地上（不挡花圃）
+    const HUG_X = 62;            // 好结局：两人在这里拥抱，最后画面以这里为中心
     const A = G.audio, ART = G.ART, P = ART.sprites(), UI = G.UI, GAME = G.GAME;
     const S = {
       t: 0, parts: [], floats: [], hops: {}, bubbles: {}, timers: [],
@@ -110,7 +111,7 @@
         // 车开在屏幕偏右，前面（左边）的路看得见；到家后镜头移到房子
         // 位置取整，人物和背景一起按整像素移动，不会一抖一抖
         let c = Math.round(S.car.x) - Math.round(d.W2 * 0.55);
-        const endCam = WALK ? WALK_STOP + 14 - d.W2 : 36;   // 到家后：门、雪人、花圃（和停好的车 / 他）都在画面里
+        const endCam = WALK ? WALK_STOP + 14 - d.W2 : Math.round(HUG_X - d.W2 / 2);   // 到家后：门、雪人、花圃（和停好的车 / 他）都在画面里
         if (S.endT >= 0) c += (endCam - c) * G.ease.inOut(Math.min(1, (S.t - S.endT) / 1.2));
         return Math.round(G.clamp(c, 0, WORLD - d.W2));
       }
@@ -212,7 +213,7 @@
         if (e > 0.3 && !S.jumped) { S.jumped = true; A.play('jump'); }
         if (e > 2.1 && !S.hugged) { S.hugged = true; A.play('love'); }
         if (e > 1.8 && (S.woofT = (S.woofT ?? 0) - dt) <= 0) { S.woofT = 1.6 + Math.random(); A.play('woof'); }   // 小狗跑出来，时不时汪一声
-        if (e > 2.1 && Math.random() < dt * 5) S.hearts.push({ x: 60 + G.rand(-6, 6), y: gy - 22, vx: G.rand(-8, 8), vy: G.rand(-22, -12), life: 1.8 });
+        if (e > 2.1 && Math.random() < dt * 5) S.hearts.push({ x: HUG_X + G.rand(-6, 6), y: gy - 22, vx: G.rand(-8, 8), vy: G.rand(-22, -12), life: 1.8 });
       }
       for (const h of S.hearts) { h.x += h.vx * dt; h.y += h.vy * dt; h.life -= dt; }
       S.hearts = S.hearts.filter(h => h.life > 0);
@@ -249,13 +250,13 @@
         G.ctx.globalAlpha = 1;
       }
     }
-    // 小狗的位置：e 是到家后过了几秒。1.8~2.2 秒从门口（x 43）跑到左边，之后绕着两人（中心 x 60，半径 18）转圈
+    // 小狗的位置：e 是到家后过了几秒。1.8~2.2 秒从门口（x 43）跑到左边，之后绕着两人（中心 HUG_X，半径 18）转圈
     function dogAt(e) {
       if (e < 1.8 || !ART.dog) return null;
       const hopDy = -Math.round(Math.abs(Math.sin(e * 14)) * 2);
       if (e < 2.2) return { x: 43 - (e - 1.8) / 0.4 * 1, dy: hopDy, flip: false, front: true };
       const a = Math.PI + (e - 2.2) * 3.4, s = Math.sin(a);
-      return { x: 60 + 18 * Math.cos(a), dy: Math.round(s * 4) + hopDy, flip: s < 0, front: s > 0 };
+      return { x: HUG_X + 18 * Math.cos(a), dy: Math.round(s * 4) + hopDy, flip: s < 0, front: s > 0 };
     }
     function drawDrive(d, cam) {
       const { gy } = d, feet = (gy + FEET) * 2, c = S.car, fx = (Math.round(c.x) - cam) * 2, e = S.endT < 0 ? -1 : S.t - S.endT;
@@ -273,7 +274,7 @@
       if (dog && !dog.front) drawDog();
       if (out) {
         // 跳下车 → 一起走到家门口 → 抱在一起
-        const sb = (54 - cam) * 2, sg = (66 - cam) * 2, lb = seatB - 14, lg = seatG - 14;
+        const sb = (HUG_X - 6 - cam) * 2, sg = (HUG_X + 6 - cam) * 2, lb = seatB - 14, lg = seatG - 14;
         const arc = Math.sin(k * Math.PI) * 18, w = G.ease.inOut(G.clamp((e - 0.8) / 1.2, 0, 1)), walking = e > 0.8 && e < 2.0;
         const lean = e > 2.1 ? Math.min(1, (e - 2.1) / 0.3) : 0;
         bx = Math.round(seatB + (lb - seatB) * k + (sb - lb) * w); gx = Math.round(seatG + (lg - seatG) * k + (sg - lg) * w); hy = feet - 6 * (1 - k) - arc;
