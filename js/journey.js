@@ -89,7 +89,7 @@
     const DRIVE = !!opt.drive;   // 通关后开车回家（自动开，没有操作）
     const WALK = !!opt.walk;     // 隐藏结局：他捧着花一个人走回家
     const AUTO = DRIVE || WALK;
-    const WALK_STOP = 80, PLANT_X = 68;   // 他停下的位置、种花的位置
+    const WALK_STOP = 109, PLANT_X = 96;   // 他停下的位置、种花的位置（雪人右边的草地上，不挤）
     const CAR_STOP = 70;         // 车停在家门口右边
     const A = G.audio, ART = G.ART, P = ART.sprites(), UI = G.UI, GAME = G.GAME;
     const S = {
@@ -107,8 +107,10 @@
     const camOf = d => {
       if (AUTO) {
         // 车开在屏幕偏右，前面（左边）的路看得见；到家后镜头移到房子
-        let c = S.car.x - d.W2 * 0.55;
-        if (S.endT >= 0) c += (0 - c) * G.ease.inOut(Math.min(1, (S.t - S.endT) / 1.2));
+        // 位置取整，人物和背景一起按整像素移动，不会一抖一抖
+        let c = Math.round(S.car.x) - Math.round(d.W2 * 0.55);
+        const endCam = WALK ? WALK_STOP + 14 - d.W2 : 0;   // 到家后：门、雪人、花和他都在画面里
+        if (S.endT >= 0) c += (endCam - c) * G.ease.inOut(Math.min(1, (S.t - S.endT) / 1.2));
         return Math.round(G.clamp(c, 0, WORLD - d.W2));
       }
       return G.clamp(S.cut ? WORLD - d.W2 : Math.round(S.boy.x) - Math.round(d.W2 / 3), 0, WORLD - d.W2);
@@ -213,7 +215,7 @@
       S.hearts = S.hearts.filter(h => h.life > 0);
     }
     function drawWalk(d, cam) {
-      const { gy } = d, feet = (gy + FEET) * 2, c = S.car, bx = (c.x - cam) * 2, e = S.endT < 0 ? -1 : S.t - S.endT;
+      const { gy } = d, feet = (gy + FEET) * 2, c = S.car, bx = (Math.round(c.x) - cam) * 2, e = S.endT < 0 ? -1 : S.t - S.endT;
       const px = Math.round((PLANT_X - cam) * 2);
       // 种下的花：一小堆土 + 玫瑰，种好后一闪一闪地发光
       if (S.planted) {
@@ -236,7 +238,7 @@
       }
     }
     function drawDrive(d, cam) {
-      const { gy } = d, feet = (gy + FEET) * 2, c = S.car, fx = (c.x - cam) * 2, e = S.endT < 0 ? -1 : S.t - S.endT;
+      const { gy } = d, feet = (gy + FEET) * 2, c = S.car, fx = (Math.round(c.x) - cam) * 2, e = S.endT < 0 ? -1 : S.t - S.endT;
       const seatB = fx + 21, seatG = fx + 46, out = e >= 0.3, k = out ? Math.min(1, (e - 0.3) / 0.5) : 0;
       ART.drawCar(fx, feet, G.t, c.moving, out ? null : dy => {
         ART.drawHero(P.girl, seatG, feet - 6 + dy, { flip: true, flowers: GAME.flowers });

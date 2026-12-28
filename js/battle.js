@@ -384,7 +384,7 @@
 
     // ---------- 画背景（半分辨率） ----------
     function drawBg(W2, H2) {
-      const cam2 = Math.round(S.cam / 2), fy2 = F() / 2;
+      const cam2 = Math.floor(S.cam / 2), fy2 = F() / 2;
       if (BOSS) {
         if (skyKey !== W2 + 'x' + fy2) { sky = G.bands(W2, Math.ceil(fy2) + 1, SKY); skyKey = W2 + 'x' + fy2; }
         G.ctx.drawImage(sky, 0, 0);
@@ -952,14 +952,17 @@
       },
 
       draw(ctx) {
-        const W2 = G.W / 2, H2 = Math.ceil(G.H / 2), fy = F();
+        // 镜头取整：人物和背景都按整像素移动，不会一抖一抖；背景是半分辨率，多画一列再错开 0~1 像素
+        const camF = S.cam;
+        S.cam = Math.round(camF);
+        const W2 = G.W / 2 + 1, H2 = Math.ceil(G.H / 2), fy = F();
         if (!wb || wb.width !== W2 || wb.height !== H2) wb = G.makeCanvas(W2, H2);
         const main = G.ctx;
         G.ctx = wb.getContext('2d');
         G.ctx.imageSmoothingEnabled = false;
         drawBg(W2, H2);
         G.ctx = main;
-        ctx.drawImage(wb, 0, 0, W2 * 2, H2 * 2);
+        ctx.drawImage(wb, -(S.cam - Math.floor(S.cam / 2) * 2), 0, W2 * 2, H2 * 2);
 
         drawDoor();
         for (const h of hearts) {
@@ -1049,6 +1052,7 @@
           if (S.pt > 1.2 && blink) G.text(TEXT.retry, G.W / 2, Math.round(G.H * 0.38) + 20, { color: '#ffd23f', align: 'center', shadow: '#1b1433' });
         }
         D.draw();
+        S.cam = camF;
       },
 
       down(x, y, id) {

@@ -90,7 +90,7 @@
 
   // 灰色敞篷跑车（车头朝左）。x：车头，y：地面；riders(dy) 在座椅和车身之间画坐在车里的人
   function drawCar(x, y, t, moving, riders) {
-    const dy = moving && Math.floor(t * 12) % 2 ? -1 : 0;
+    const dy = moving && Math.floor(t * 6) % 3 === 0 ? -1 : 0;
     const R = (a, b, w, h, col) => G.rect(Math.round(x + a), Math.round(y + b + dy), w, h, col);
     G.rect(Math.round(x + 2), Math.round(y - 2), 62, 2, 'rgba(20,10,30,0.25)');   // 影子
     // 座椅靠背
