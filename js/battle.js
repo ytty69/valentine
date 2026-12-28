@@ -1,13 +1,22 @@
-/* 打恶龙：城堡顶上的射击战
-   - 手指按住左右拖动：他跟着移动躲火球；弹弓自动连射
-   - 捡到了特殊道具（小恶魔发箍）时：恶龙只剩 1/10 血时暂停，提示使用 → 她变身，打掉恶龙当前血量的 8 成 → 恶龙眩晕，他边靠近边射击完成击杀
-   - 没捡到：正常打完
-   - 打赢：恶龙消失，两人抱在一起；输了：点击再来一次
-   背景画在一半分辨率的画布上再放大；角色、恶龙、子弹、文字画在原分辨率上 */
+/* 闯城堡：横版闯关
+   - 城堡一共 4 层：1F～3F 每层都有恶龙召唤出来的小怪，走到最右边的楼梯门就上楼；顶楼和恶龙对决
+   - 操作：左下 ← →，右下「跳」；弹弓朝面向的方向自动射击，也可以跳起来踩扁小怪
+   - 掉进岩浆坑：扣 10 点生命，回到掉下去之前站的地方
+   - 顶楼：她被关在恶龙身后的笼子里。捡到了特殊道具（小恶魔发箍）时，恶龙只剩 1/10 血会暂停提示使用 →
+     她在笼子里变身、从背后偷袭恶龙，打掉当前血量的 8 成 → 恶龙晕倒，他边靠近边射击完成击杀
+   - 打赢：两人抱在一起；被打倒：点击从这一层重来
+   场景画在一半分辨率的画布上再放大；角色、小怪、恶龙、子弹、文字画在原分辨率上
+   调试：?battle=0～3 直接从某一层开始 */
 (function () {
   // ================= 文字和数值都在这里 =================
   const TEXT = {
-    hint: '按住左右拖动，躲开火球！',
+    floors: [['1F', '城堡一层'], ['2F', '城堡二层'], ['3F', '城堡三层'], ['TOP', '恶龙的顶楼']],
+    summon: '恶龙召唤了手下！',
+    help1: '←→ 移动，「跳」键跳起来',
+    help2: '弹弓自动射击，也能踩扁小怪',
+    stairs: '上楼！',
+    bossHi: '居然闯到这里来了！',
+    girlHi: '老公！我在这里！',
     ready: '可以使用特殊道具了！',
     button: '使用 小恶魔发箍',
     girlPower: '敢欺负我？！\n看招！',
@@ -16,77 +25,228 @@
     win: '恶龙被打败啦！',
     end: '~ 情人节快乐 ♥ ~',
     restart: '点击重新开始',
-    lose: '被恶龙打倒了…',
-    retry: '点击再试一次',
+    lose: '被打倒了…',
+    retry: '点击从这一层重来',
+    jump: '跳',
   };
-  const DRAGON_HP = 2200;
+  const DRAGON_HP = 3600;
   // 武器等级 → [射击间隔秒, 是否三连发]
-  const WEAPON = [[0.5, false], [0.42, false], [0.27, false], [0.27, true]];
+  const WEAPON = [[0.3, false], [0.3, false], [0.22, false], [0.2, true]];
+  const T = 16, GRAV = 900, JUMP = 340, RUN = 92, HW = 6, BH = 30;   // 格子大小、重力、起跳速度、跑速、他的半宽和身高
+  // 小怪：生命、半宽、身高
+  const FOES = { g: { hp: 20, hw: 7, h: 14 }, r: { hp: 30, hw: 7, h: 14 }, b: { hp: 10, hw: 7, h: 9 } };
+
+  // ---------- 关卡（从上往下写，最后一行是地面）----------
+  // # 石块  = 木台子  空格 岩浆坑（在地面那一行时）  g 小鬼  r 会扔火球的红小鬼  b 蝙蝠  h 爱心（+10 生命）  D 上楼的门
+  const LEVELS = [
+    [
+      '                                                          ',
+      '                 h                                        ',
+      '                ===      b           ===                  ',
+      '         b                                 b              ',
+      '      g        g     g      ##     g    g     g     g  D  ',
+      '##########   ###########   ######  ############   ########',
+    ],
+    [
+      '                                                            ',
+      '                    b          h                b           ',
+      '             ===              ===                           ',
+      '      b                   b             b                   ',
+      '   g        g     ##   g      g      g    ##g     g   ##  D ',
+      '########   ########  #####   #####   #########  ############',
+    ],
+    [
+      '                        h                                     ',
+      '                ===    ===        ===         b               ',
+      '        b                     b                        b      ',
+      '   r        g  r     ##        r   g   ##   r          r##  D ',
+      '#######   ##########   #####   ########   #######   ##########',
+    ],
+  ];
+  const BOSS_ROWS = [
+    '            ',
+    ' ==         ',
+    '            ',
+    '            ',
+    '############',
+  ];
+  // 每层的配色：墙、砖缝、石块、石块顶、石块暗面
+  const PAL = [
+    ['#2a1f3d', '#221832', '#6a5a7a', '#8a7a9a', '#4a3e5a'],
+    ['#2e1a3a', '#24142f', '#6e5578', '#907498', '#4e3a58'],
+    ['#3a1a2a', '#2c1220', '#7a5260', '#9a7280', '#583844'],
+    ['#1a0a2e', '#1a0a2e', '#6a5a7a', '#8a7a9a', '#4a3e5a'],
+  ];
   const SKY = ['#1a0a2e', '#2a1042', '#3e1858', '#5a2266'];
 
-  G.Battle = function () {
-    const A = G.audio, ART = G.ART, P = ART.sprites(), UI = G.UI, GAME = G.GAME;
-    const W = () => G.W, H = () => G.H, floorY = () => G.H - 56;
-    const S = {
-      phase: 'intro', pt: 0, t: 0, ft: 0,   // ft：战斗中的时间（暂停时不走），恶龙按它飞
-      boy: { x: G.W / 2, y: 0, tx: G.W / 2, hp: G.maxHp(), inv: 0, shot: 0 },
-      dragon: { x: G.W / 2, y: 92, hp: DRAGON_HP, hit: 0, flip: false, cd: 1.5, n: 0, stunned: false, gone: false, h0: 0, hs: 0 },
-      girl: { mode: 'held', x: 0, y: 0, vy: 0 },
-      bullets: [], fire: [], parts: [], floats: [], bubble: null, drag: null, specialUsed: false, hitSfx: 0,
-    };
-    S.boy.y = floorY();
-    let wb = null, sky = null, skyKey = '';
+  // ---------- 小怪的像素图 ----------
+  const IMP_A = ['.h....h.', '.ph..hp.', '.pppppp.', 'pwkppwkp', 'pppppppp', '.pmmmmp.', '.pppppp.', '.k....k.'];
+  const IMP_B = ['.h....h.', '.ph..hp.', '.pppppp.', 'pwkppwkp', 'pppppppp', '.pmmmmp.', '.pppppp.', '..k..k..'];
+  const BAT_A = ['p........p', 'pp..pp..pp', 'pppwppwppp', '.pppppppp.', '....pp....'];
+  const BAT_B = ['....pp....', '..pwppwp..', '.pppppppp.', 'pp..pp..pp', 'p........p'];
+  let foeSpr = null;
+  const FOE_SPR = () => foeSpr || (foeSpr = {
+    g: [IMP_A, IMP_B].map(r => G.makeSprite(r, { p: '#8a4ab4', h: '#ffd23f', w: '#ffffff', k: '#1b1433', m: '#3a1050' })),
+    r: [IMP_A, IMP_B].map(r => G.makeSprite(r, { p: '#d2384a', h: '#ffd23f', w: '#ffffff', k: '#1b1433', m: '#5a0a1a' })),
+    b: [BAT_A, BAT_B].map(r => G.makeSprite(r, { p: '#4a2a6a', w: '#ff4d6d' })),
+  });
 
+  // 键盘（电脑上玩）：只注册一次
+  const KEYS = {};
+  if (!G._battleKeys) {
+    G._battleKeys = true;
+    addEventListener('keydown', e => { KEYS[e.key] = true; if (['ArrowLeft', 'ArrowRight', 'ArrowUp', ' '].includes(e.key)) e.preventDefault(); });
+    addEventListener('keyup', e => { KEYS[e.key] = false; });
+  }
+
+  G.Battle = function (floor = 0, hp) {
+    const A = G.audio, ART = G.ART, P = ART.sprites(), UI = G.UI, GAME = G.GAME;
+    const BOSS = floor >= 3, rows = BOSS ? BOSS_ROWS : LEVELS[floor], NR = rows.length;
+    const COLS = Math.max(...rows.map(r => r.length)), LW = COLS * T, pal = PAL[Math.min(floor, 3)];
+    const F = () => 2 * Math.round((G.H - 66) / 2);   // 地面的 y（他脚踩的地方）
+    const lv = Math.max(1, GAME.weapon);
+
+    // ---------- 地形 ----------
+    const ch = (c, r) => {
+      if (c < 0 || c >= COLS) return '#';
+      if (r < 0) return /[#=]/.test(ch(c, 0)) ? '#' : ' ';
+      const row = rows[NR - 1 - r];
+      return row ? (row[c] || ' ') : ' ';
+    };
+    const solid = (c, r) => /[#=]/.test(ch(c, r));
+    const rowAt = y => Math.ceil((F() - y) / T);
+    const solidAt = (x, y) => solid(Math.floor(x / T), rowAt(y));
+
+    // ---------- 读关卡里的东西 ----------
+    const foes = [], hearts = [];
+    let door = null;
+    for (let i = 0; i < NR; i++) {
+      const r = NR - 1 - i;
+      for (let c = 0; c < rows[i].length; c++) {
+        const k = rows[i][c], x = c * T + T / 2, y = () => F() - (r - 1) * T;
+        if (FOES[k]) foes.push(Object.assign({ k, x, y0: r, x0: x, vx: 0, vy: 0, dir: -1, active: false, dead: false, cd: 1.5 + Math.random(), ph: Math.random() * 6, hit: 0 }, FOES[k]));
+        if (k === 'h') hearts.push({ x, r, got: false });
+        if (k === 'D') door = { x, r };
+      }
+    }
+
+    const S = {
+      phase: 'title', pt: 0, t: 0, ft: 0,
+      boy: { x: T * 1.5, y: 0, vx: 0, vy: 0, face: 1, ground: false, coyote: 0, hp: hp == null ? G.maxHp() : hp, inv: 0, shot: 0.3 },
+      safe: null, hold: {}, jumpBuf: 0, cam: 0,
+      bullets: [], fire: [], parts: [], floats: [], bubbles: [], specialUsed: false, hitSfx: 0, popSfx: 0,
+      dragon: { x: 0, y: 0, hp: DRAGON_HP, hit: 0, flip: false, cd: 2, n: 0, stunned: false, gone: false, h0: 0, hs: 0 },
+      girl: { mode: 'cage', x: 0, y: 0, vy: 0 },
+      cage: true,
+    };
+    const boy = S.boy, dr = S.dragon, girl = S.girl;
+    boy.y = F();
+    S.lastF = F();
+    for (const f of foes) f.y = F() - (f.y0 - 1) * T - (f.k === 'b' ? T / 2 : 0);
+    const cageX = () => LW - 18;
+    if (BOSS) { dr.x = LW - 70; dr.y = F() - 70; girl.x = cageX(); girl.y = F(); }
+
+    let wb = null, sky = null, skyKey = '';
     const part = o => S.parts.push(Object.assign({ vx: 0, vy: 0, g: 0, s: 2 }, o));
     const float = (text, x, y, c = '#ffffff') => S.floats.push({ text, x, y, c, life: 1.4 });
+    const say = (text, who, life = 2) => { S.bubbles = S.bubbles.filter(b => b.who !== who); S.bubbles.push({ text, who, life }); };
     const setPhase = p => { S.phase = p; S.pt = 0; };
-    const dr = S.dragon, boy = S.boy, girl = S.girl;
-    // 恶龙身上几个点的位置（原分辨率）：图左上角、爪子、嘴、头
-    const dTop = () => [dr.x - ART.DRAGON_W, dr.y - ART.DRAGON_H];
-    const mirror = sx => (dr.flip ? (ART.DRAGON_W - sx) : sx) * 2;
-    const clawPos = () => { const [x, y] = dTop(); return [x + mirror(ART.CLAW[0]), y + ART.CLAW[1] * 2]; };
-    const mouthPos = () => { const [x, y] = dTop(); return [x + mirror(3), y + 32]; };
-    const headPos = () => { const [x, y] = dTop(); return [x + mirror(10), y + 18]; };
-    const hitDragon = (x, y) => !dr.gone && Math.abs(x - dr.x) < 40 && y > dr.y - 38 && y < dr.y + 42;
-    const bossSpot = () => [G.W * 0.2, dr.y + 44];
-
     function burst(x, y, n, cols, sp = 60) {
       for (let i = 0; i < n; i++) {
         const a = G.rand(0, Math.PI * 2), v = G.rand(sp * 0.3, sp);
         part({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: G.rand(0.3, 0.7), c: G.pick(cols) });
       }
     }
+    const poof = (x, y) => burst(x, y, 12, ['#8a4ab4', '#c08ad8', '#3a1050', '#ffffff'], 40);
 
-    // ---------- 恶龙出招 ----------
-    function dragonAttack() {
-      const [mx, my] = mouthPos(), aim = Math.atan2(boy.y - 20 - my, boy.x - mx), angry = dr.hp < DRAGON_HP * 0.5;
-      const shoot = (a, v) => S.fire.push({ x: mx, y: my, vx: Math.cos(a) * v, vy: Math.sin(a) * v });
-      A.play('fireball');
-      dr.n++;
-      if (!angry) { shoot(aim, 95); dr.cd = 1.25; return; }
-      if (dr.n % 2) { for (const k of [-1, 0, 1]) shoot(aim + k * 0.28, 105); dr.cd = 1; }
-      else { for (let k = -3; k <= 3; k++) shoot(Math.PI / 2 + k * 0.24, 75); dr.cd = 1.3; }
+    // ---------- 碰撞：先横着走、再竖着走，撞到石块就贴着停下 ----------
+    function moveX(e, dx, hw, h) {
+      if (!dx) return false;
+      const nx = e.x + dx, edge = nx + Math.sign(dx) * hw;
+      for (const yy of [e.y - 2, e.y - h / 2, e.y - h + 1]) {
+        if (solidAt(edge, yy)) {
+          const c = Math.floor(edge / T);
+          e.x = dx > 0 ? c * T - hw - 0.01 : (c + 1) * T + hw + 0.01;
+          return true;
+        }
+      }
+      e.x = nx;
+      return false;
+    }
+    function moveY(e, dy, hw, h) {
+      const ny = e.y + dy;
+      e.ground = false;
+      if (dy >= 0) {
+        for (const xx of [e.x - hw + 1, e.x + hw - 1]) {
+          if (solidAt(xx, ny)) { e.y = F() - rowAt(ny) * T; e.vy = 0; e.ground = true; return; }
+        }
+      } else {
+        for (const xx of [e.x - hw + 1, e.x + hw - 1]) {
+          const r = rowAt(ny - h);
+          if (solidAt(xx, ny - h)) { e.y = F() - r * T + T + h; e.vy = 0; return; }
+        }
+      }
+      e.y = ny;
     }
 
-    // ---------- 他射击 ----------
-    // dir：0 朝上射，Math.PI / 2 朝右平射（冲过去击杀眩晕的恶龙时）
-    function boyShoot(lv, dir = 0) {
-      const [, tri] = WEAPON[lv], x = boy.x + (dir ? 12 : 7), y = boy.y - (dir ? 20 : 34);
-      const add = a => S.bullets.push({ x, y, vx: Math.sin(a) * 280, vy: -Math.cos(a) * 280, lv });
-      add(dir);
-      if (tri) { add(dir - 0.12); add(dir + 0.12); }
-      A.play('shoot');
+    // ---------- 他受伤 / 射击 ----------
+    function hurt(srcX, n = 10, knock = true) {
+      if (boy.inv > 0 || !['play', 'fight'].includes(S.phase)) return;
+      boy.hp -= n;
+      boy.inv = 1.3;
+      if (knock) { boy.vx = Math.sign(boy.x - srcX || 1) * 130; boy.vy = -170; }
+      A.play('hurt');
+      G.shake = 4;
+      burst(boy.x - S.cam, boy.y - 18, 10, ['#ff5a36', '#ffd23f', '#ffffff']);
+      if (boy.hp <= 0) { boy.hp = 0; setPhase('lose'); S.fire = []; A.stopBgm(); A.play('thud'); }
+    }
+    function shoot(dir = boy.face) {
+      const [, tri] = WEAPON[lv], x = boy.x + dir * 8, y = boy.y - 19;
+      const add = vy => S.bullets.push({ x, y, vx: dir * 300, vy, life: 0.5 });
+      S.flash = 0.06;
+      add(0);
+      if (tri) { add(-55); add(55); }
+      if ((S.shotSfx = (S.shotSfx || 0) + 1) % 2) A.play('shoot');
+    }
+
+    // ---------- 恶龙 ----------
+    const dTop = () => [dr.x - ART.DRAGON_W, dr.y - ART.DRAGON_H];
+    const mirror = sx => (dr.flip ? (ART.DRAGON_W - sx) : sx) * 2;
+    const mouthPos = () => { const [x, y] = dTop(); return [x + mirror(3), y + 32]; };
+    const headPos = () => { const [x, y] = dTop(); return [x + mirror(10), y + 18]; };
+    const hitDragon = (x, y) => BOSS && !dr.gone && Math.abs(x - dr.x) < 40 && y > dr.y - 36 && y < dr.y + 38;
+    function dragonAttack() {
+      const [mx, my] = mouthPos(), angry = dr.hp < DRAGON_HP * 0.6, fy = F();
+      const fire = (y, vx, vy = 0, g = 0) => S.fire.push({ x: mx, y, vx, vy, g });
+      dr.n++;
+      const kind = dr.n % 3;
+      if (kind === 2 && angry && foes.filter(f => !f.dead).length < 3) {
+        // 召唤两只小鬼
+        A.play('roar');
+        float(TEXT.summon, G.W / 2, 64, '#c08ad8');
+        for (const x of [LW * 0.3, LW * 0.5]) {
+          const f = Object.assign({ k: 'g', x, y: fy - 60, x0: x, vx: 0, vy: 0, dir: -1, active: true, dead: false, cd: 2, ph: 0, hit: 0 }, FOES.g);
+          foes.push(f);
+          poof(x - S.cam, fy - 66);
+        }
+        dr.cd = 1.6;
+        return;
+      }
+      A.play('fireball');
+      if (kind === 0) fire(fy - 9, -115);                     // 贴地的火球：跳过去
+      else if (kind === 1) fire(fy - 46, -115);               // 高处的火球：站着别跳
+      else { const a = Math.atan2(boy.y - 18 - my, boy.x - mx); fire(my, Math.cos(a) * 105, Math.sin(a) * 105); }
+      if (angry && kind !== 1) fire(my, -70, -150, 260);      // 生气后多一颗抛物线火球
+      dr.cd = angry ? 1.25 : 1.7;
     }
     function damage(n) {
       if (S.phase !== 'fight') return;
       dr.hp = Math.max(0, dr.hp - n);
       dr.hit = 0.06;
       if ((S.hitSfx -= 1) <= 0) { A.play('hit'); S.hitSfx = 2; }
-      // 有特殊道具：血量到 1/10 时暂停，提示使用
       if (GAME.special && !S.specialUsed && dr.hp <= DRAGON_HP * 0.1) {
         setPhase('prompt');
         A.play('sparkle');
-        for (const f of S.fire) burst(f.x, f.y, 4, ['#ff9f1c', '#ffd23f']);
         S.fire = [];
         return;
       }
@@ -99,273 +259,489 @@
       G.flash = 0.6;
       G.shake = 5;
       S.fire = [];
-      float(TEXT.win, G.W / 2, 96, '#ffd23f');
+      for (const f of foes) if (!f.dead) { f.dead = true; poof(f.x - S.cam, f.y - 6); }
+      float(TEXT.win, G.W / 2, 70, '#ffd23f');
     }
-    function hurtBoy() {
-      if (boy.inv > 0 || S.phase !== 'fight') return;
-      boy.hp -= 10;
-      boy.inv = 1.2;
-      A.play('hurt');
-      G.shake = 4;
-      burst(boy.x, boy.y - 20, 10, ['#ff5a36', '#ffd23f', '#ffffff']);
-      if (boy.hp <= 0) { setPhase('lose'); S.fire = []; A.stopBgm(); A.play('thud'); }
-    }
-
-    // 按钮：「使用特殊道具」
-    const specialBtn = () => { const w = 132, h = 28; return [Math.round((G.W - w) / 2), Math.round(G.H * 0.64), w, h]; };
+    const specialBtn = () => { const w = 132, h = 28; return [Math.round((G.W - w) / 2), Math.round(G.H * 0.46), w, h]; };
     function useSpecial() {
       S.specialUsed = true;
       setPhase('special');
       dr.h0 = dr.hp;
-      const [cx, cy] = clawPos();
-      girl.x = cx; girl.y = cy + 30;
       A.play('transform');
       G.flash = 0.6;
     }
 
-    // ---------- 画背景：暴风雨的夜空 + 远处的塔 + 城堡顶上的石墙 ----------
-    function drawBg() {
-      const W2 = G.W / 2, H2 = Math.ceil(G.H / 2), fy = Math.round(floorY() / 2) + 1;
-      if (skyKey !== W2 + 'x' + fy) { sky = G.bands(W2, fy, SKY); skyKey = W2 + 'x' + fy; }
-      G.ctx.drawImage(sky, 0, 0);
-      for (let k = 0; k < 4; k++) {
-        const x = ((k * 37 + G.t * (3 + k)) % (W2 + 40)) - 20, y = 20 + k * 14;
-        G.rect(x, y, 26, 4, '#2a1438');
-        G.rect(x + 4, y - 3, 16, 3, '#2a1438');
+    // ---------- 按钮 ----------
+    const BTN = 40, btnY = () => G.H - BTN - 11;
+    const BTNS = () => ({ L: [6, btnY()], R: [6 + BTN + 8, btnY()], J: [G.W - BTN - 8, btnY()] });
+    function hitBtn(x, y) {
+      const b = BTNS();
+      for (const k in b) { const [bx, by] = b[k]; if (x >= bx - 4 && x < bx + BTN + 4 && y >= by - 6 && y < by + BTN + 8) return k; }
+      return null;
+    }
+    const held = k => Object.values(S.hold).includes(k);
+    const controls = () => !['title', 'prompt', 'special', 'approach', 'win', 'lose', 'clear', 'bossIntro'].includes(S.phase);
+
+    // ---------- 画背景（半分辨率） ----------
+    function drawBg(W2, H2) {
+      const cam2 = Math.round(S.cam / 2), fy2 = F() / 2;
+      if (BOSS) {
+        if (skyKey !== W2 + 'x' + fy2) { sky = G.bands(W2, Math.ceil(fy2) + 1, SKY); skyKey = W2 + 'x' + fy2; }
+        G.ctx.drawImage(sky, 0, 0);
+        for (let k = 0; k < 4; k++) {
+          const x = ((k * 37 + G.t * (3 + k)) % (W2 + 40)) - 20, y = 22 + k * 13;
+          G.rect(x, y, 26, 4, '#2a1438'); G.rect(x + 4, y - 3, 16, 3, '#2a1438');
+        }
+        for (const [x, h] of [[6, 40], [W2 * 0.42, 30], [W2 - 20, 50]]) {
+          G.rect(x, fy2 - h, 12, h, '#241038');
+          for (let j = 0; j < 8; j++) G.rect(x + 6 - Math.round(j * 0.8) - 1, fy2 - h - 8 + j, Math.round(j * 1.6) + 2, 1, '#241038');
+          G.rect(x + 5, fy2 - h + 8, 2, 3, Math.floor(G.t * 5 + x) % 3 ? '#ff5a36' : '#ffb347');
+        }
+        if (Math.sin(G.t * 2.3) * Math.sin(G.t * 5.1) > 0.93) { G.ctx.fillStyle = 'rgba(255,255,255,0.22)'; G.ctx.fillRect(0, 0, W2, H2); }
+      } else {
+        // 城堡里面：砖墙（慢一点滚动，显得远）、拱形窗、墙上的旗子
+        G.rect(0, 0, W2, H2, pal[0]);
+        const pc = Math.round(cam2 * 0.5);
+        for (let y = 2, r = 0; y < H2; y += 6, r++) {
+          G.rect(0, y, W2, 1, pal[1]);
+          for (let x = -((pc + (r % 2) * 6) % 12); x < W2; x += 12) G.rect(x, y - 5, 1, 5, pal[1]);
+        }
+        for (let wx = 20; wx < LW / 4 + 80; wx += 70) {
+          const x = wx - pc;
+          if (x < -20 || x > W2 + 20) continue;
+          const y = Math.max(22, fy2 - 70);
+          G.rect(x - 1, y - 1, 14, 24, '#120a1e');
+          G.circle(x + 6, y + 4, 7, '#120a1e');
+          G.rect(x, y + 4, 12, 18, '#2a3a6a');
+          G.circle(x + 6, y + 4, 6, '#2a3a6a');
+          G.rect(x + 5, y - 2, 2, 24, '#120a1e'); G.rect(x, y + 10, 12, 1, '#120a1e');
+          G.rect(x + 8, y + 2, 2, 2, '#fff6d0');
+          // 旗子
+          const bx = x + 34, by = y - 4;
+          G.rect(bx, by, 10, 16, '#7a1830'); G.rect(bx, by, 10, 2, '#ffd23f');
+          G.rect(bx, by + 16, 3, 3, '#7a1830'); G.rect(bx + 7, by + 16, 3, 3, '#7a1830');
+          G.rect(bx + 3, by + 6, 4, 4, '#ffd23f'); G.rect(bx + 4, by + 7, 2, 2, '#1b1433');
+        }
       }
-      // 远处的塔
-      for (const [x, h] of [[8, 40], [W2 - 22, 52], [W2 * 0.45, 30]]) {
-        G.rect(x, fy - h, 12, h, '#241038');
-        for (let j = 0; j < 8; j++) G.rect(x + 6 - Math.round(j * 0.8) - 1, fy - h - 8 + j, Math.round(j * 1.6) + 2, 1, '#241038');
-        G.rect(x + 5, fy - h + 8, 2, 3, Math.floor(G.t * 5 + x) % 3 ? '#ff5a36' : '#ffb347');
+      // 火把（跟着地形一起滚动）
+      if (!BOSS) {
+        for (let wx = 40; wx < LW / 2; wx += 56) {
+          const x = wx - cam2, y = fy2 - 34;
+          if (x < -6 || x > W2 + 6) continue;
+          G.rect(x, y, 2, 6, '#5a3d2b');
+          const fl = Math.floor(G.t * 8 + wx) % 3;
+          G.rect(x - 1, y - 4 - fl % 2, 4, 4 + fl % 2, '#ff5a36'); G.rect(x, y - 3, 2, 3, fl ? '#ffd23f' : '#ffb347');
+        }
       }
-      // 城堡顶的石墙（他站的地方）
-      G.rect(0, fy, W2, H2 - fy, '#6a5a7a');
-      for (let y = fy + 3, r = 0; y < H2; y += 4, r++) {
-        G.rect(0, y, W2, 1, '#5a4a6a');
-        for (let x = (r % 2) * 3; x < W2; x += 6) G.rect(x, y - 3, 1, 3, '#5a4a6a');
+      // 地形
+      const c0 = Math.floor(S.cam / T) - 1, c1 = c0 + Math.ceil(G.W / T) + 2;
+      for (let c = c0; c <= c1; c++) {
+        const x = c * T / 2 - cam2;
+        if (!solid(c, 0)) {
+          // 岩浆坑
+          const wave = Math.round(Math.sin(G.t * 3 + c) * 1);
+          G.rect(x, fy2 + 4 + wave, T / 2, H2, '#c8321e');
+          G.rect(x, fy2 + 4 + wave, T / 2, 1, '#ffb347');
+          if ((c + Math.floor(G.t * 4)) % 3 === 0) G.rect(x + 3, fy2 + 7, 2, 1, '#ffd23f');
+          continue;
+        }
+        for (let r = 0; r < NR + 1; r++) {
+          if (!solid(c, r)) continue;
+          const y = fy2 - r * T / 2, wood = ch(c, r) === '=';
+          if (wood) {
+            G.rect(x, y, T / 2, 4, '#5a3d2b'); G.rect(x, y, T / 2, 1, '#c08a5a'); G.rect(x, y + 1, T / 2, 2, '#8a5a3c');
+            G.rect(x + 3, y + 1, 1, 2, '#5a3d2b');
+            continue;
+          }
+          G.rect(x, y, T / 2, r === 0 ? H2 - y : T / 2, pal[2]);
+          G.rect(x, y, T / 2, 1, solid(c, r + 1) ? pal[2] : pal[3]);
+          G.rect(x + T / 2 - 1, y, 1, T / 2, pal[4]);
+          G.rect(x, y + 4, T / 2, 1, pal[4]);
+          G.rect(x + (r % 2 ? 2 : 5), y + 1, 1, 3, pal[4]);
+          if (r === 0) for (let yy = y + 8; yy < H2; yy += 4) { G.rect(x, yy, T / 2, 1, pal[4]); G.rect(x + ((yy / 4) % 2 ? 2 : 6), yy - 3, 1, 3, pal[4]); }
+        }
       }
-      for (let x = 0; x < W2; x += 6) G.rect(x, fy - 3, 4, 3, '#6a5a7a');
-      G.rect(0, fy, W2, 1, '#8a7a9a');
-      // 打雷
-      if (Math.sin(G.t * 2.3) * Math.sin(G.t * 5.1) > 0.93) { G.ctx.fillStyle = 'rgba(255,255,255,0.25)'; G.ctx.fillRect(0, 0, W2, H2); }
     }
 
+    function drawDoor() {
+      if (!door) return;
+      const x = Math.round(door.x - S.cam), y = F() - (door.r - 1) * T;
+      G.rect(x - 11, y - 34, 22, 34, '#2a1a14');
+      G.circle(x, y - 34, 11, '#2a1a14');
+      G.rect(x - 9, y - 32, 18, 32, '#8a5a3c');
+      G.circle(x, y - 32, 9, '#8a5a3c');
+      for (let i = -6; i <= 6; i += 4) G.rect(x + i, y - 38, 1, 38, '#6e4630');
+      G.rect(x + 5, y - 16, 2, 2, '#ffd23f');
+      // 头上的向上箭头，一跳一跳
+      const b = Math.floor(G.t * 3) % 2;
+      G.rect(x - 1, y - 58 - b, 2, 8, '#ffd23f');
+      G.rect(x - 3, y - 56 - b, 6, 1, '#ffd23f'); G.rect(x - 2, y - 57 - b, 4, 1, '#ffd23f');
+    }
+    function drawFoe(f) {
+      if (f.dead || !f.active) return;
+      const spr = FOE_SPR()[f.k][Math.floor(G.t * (f.k === 'b' ? 8 : 5) + f.ph) % 2];
+      const x = Math.round(f.x - S.cam), sc = 2;
+      G.draw(f.hit > 0 ? ART.whiteOf(spr) : spr, x - spr.width * sc / 2, Math.round(f.y) - spr.height * sc, sc, f.dir > 0);
+    }
     function drawDragon() {
-      if (dr.gone) return;
+      if (!BOSS || dr.gone) return;
       const [x, y] = dTop(), fr = dr.stunned ? 1 : ART.wingFrame(S.t, 8);
-      const white = dr.hit > 0 || (S.phase === 'win' && Math.floor(S.pt * 14) % 2);
-      G.draw(ART.dragon(fr, white), Math.round(x), Math.round(y), 2, dr.flip);
-      if (dr.stunned) {   // 头上转圈的小星星
+      const white = (dr.hit > 0 && Math.floor(G.t * 30) % 3 === 0) || (S.phase === 'win' && Math.floor(S.pt * 14) % 2);
+      G.draw(ART.dragon(fr, white), Math.round(x - S.cam), Math.round(y), 2, dr.flip);
+      if (dr.stunned) {
         const [hx, hy] = headPos();
         for (let k = 0; k < 3; k++) {
-          const a = S.t * 4 + k * 2.1, sx = hx + Math.cos(a) * 14, sy = hy - 14 + Math.sin(a) * 4;
+          const a = S.t * 4 + k * 2.1, sx = hx - S.cam + Math.cos(a) * 14, sy = hy - 14 + Math.sin(a) * 4;
           G.rect(sx - 2, sy, 5, 1, '#ffd23f'); G.rect(sx, sy - 2, 1, 5, '#ffd23f');
         }
       }
     }
-    function drawGirl() {
-      if (girl.mode === 'held') {
-        const [cx, cy] = clawPos();
-        ART.drawHero(P.girl, cx, cy + 30, { ang: Math.sin(S.t * 3) * 0.12 });
-        return;
-      }
-      if (girl.mode === 'boss') {
-        // 变身后的她：放大 1.5 倍、身后一圈一圈的暗粉色光
-        const r = 34 + Math.sin(S.t * 6) * 3;
-        G.circle(girl.x, girl.y - 30, r, 'rgba(255,77,109,0.18)');
-        G.circle(girl.x, girl.y - 30, r * 0.7, 'rgba(194,24,91,0.25)');
-        ART.drawHero(P.girlBoss, girl.x, girl.y + Math.round(Math.sin(S.t * 3) * 3), { scale: 1.5 });
-        return;
-      }
-      ART.drawHero(P.girl, girl.x, girl.y, { ang: girl.ang || 0, flip: girl.flip });
+    function drawCage(front) {
+      if (!BOSS || !S.cage) return;
+      const x = Math.round(cageX() - S.cam), y = F();
+      if (!front) { G.rect(x - 13, y - 46, 26, 46, 'rgba(20,10,30,0.35)'); return; }
+      G.rect(x - 14, y - 48, 28, 3, '#3a3040'); G.rect(x - 14, y - 2, 28, 2, '#3a3040');
+      for (let i = -12; i <= 12; i += 6) G.rect(x + i, y - 46, 2, 44, '#7a7088');
+      G.rect(x - 2, y - 52, 4, 4, '#3a3040');
+      if (S.phase === 'special' && S.pt < 0.4 && Math.floor(S.pt * 20) % 2) G.rect(x - 14, y - 48, 28, 48, 'rgba(255,77,109,0.5)');
     }
-    function drawBullet(b) {
-      if (b.lv >= 3) { G.draw(G.SPR.heartS, b.x - 2, b.y - 2); return; }
-      if (b.lv === 2) { G.rect(b.x - 1, b.y - 3, 2, 6, '#ffffff'); G.rect(b.x - 1, b.y + 1, 2, 3, '#a8e4fa'); return; }
-      G.rect(b.x - 1, b.y - 1, 3, 3, '#1b1433'); G.rect(b.x - 1, b.y - 1, 2, 2, '#c8c0d0');
+    function drawGirl() {
+      if (!BOSS) return;
+      const x = girl.x - S.cam;
+      if (girl.mode === 'boss') {
+        const r = 32 + Math.sin(S.t * 6) * 3;
+        G.circle(x, girl.y - 30, r, 'rgba(255,77,109,0.18)');
+        G.circle(x, girl.y - 30, r * 0.7, 'rgba(194,24,91,0.25)');
+        ART.drawHero(P.girlBoss, x, girl.y + Math.round(Math.sin(S.t * 3) * 3), { scale: 1.5, flip: true });
+        return;
+      }
+      const shake = girl.mode === 'cage' && S.phase === 'fight' && Math.floor(S.t * 2) % 3 === 0 ? -2 : 0;
+      ART.drawHero(P.girl, x, girl.y + shake, { ang: girl.ang || 0, flip: girl.flip });
+    }
+    function drawBoy() {
+      const lose = S.phase === 'lose';
+      if (boy.inv > 0 && !lose && Math.floor(S.t * 16) % 2) return;
+      const x = boy.x - S.cam, lean = boy.lean || 0, walking = Math.abs(boy.vx) > 10 && boy.ground;
+      ART.drawHero(P.boy, x + lean * 4, boy.y, { ang: lose ? -1.45 : 0.14 * lean, walk: walking || S.phase === 'approach', flip: boy.face < 0 });
+      if (lose || S.phase === 'win') return;
+      // 平举的弹弓
+      const d = boy.face, sx = Math.round(x) + d * 12, sy = Math.round(boy.y) - 19;
+      G.rect(sx - (d > 0 ? 0 : 3), sy - 3, 4, 1, '#8a5a3c'); G.rect(sx - (d > 0 ? 0 : 3), sy + 3, 4, 1, '#8a5a3c');
+      G.rect(sx - d * 3 - (d > 0 ? 0 : 3), sy, 4, 1, '#6e4630'); G.rect(sx + d * 3, sy - 2, 1, 5, '#ff4d6d');
+      if (S.flash > 0) { G.rect(sx + d * 6 - 2, sy - 2, 5, 5, '#fff6d0'); G.rect(sx + d * 6 - 1, sy - 1, 3, 3, '#ffd23f'); }
+    }
+    function jumpBtn(x, y, pressed) {
+      const off = pressed ? 2 : 0;
+      G.box(x, y + 3, BTN, BTN, '#120d24', '#0b0b1a');
+      G.box(x, y + off, BTN, BTN, pressed ? '#ffd23f' : '#c2185b', '#0b0b1a');
+      G.rect(x + 2, y + off + 1, BTN - 4, 1, pressed ? '#ffffff' : '#ff8fb3');
+      G.text(TEXT.jump, x + BTN / 2, y + off + 14, { color: pressed ? '#1b1433' : '#ffffff', align: 'center' });
     }
     function drawHud() {
       G.rect(0, 0, G.W, 30, 'rgba(27,20,51,0.85)');
-      G.text('恶龙', 5, 4, { color: '#ffb3c6' });
-      const bx = 34, bw = G.W - 42, k = dr.hp / DRAGON_HP;
-      G.rect(bx - 1, 5, bw + 2, 9, '#ffffff');
-      G.rect(bx, 6, bw, 7, '#3a1020');
-      G.rect(bx, 6, Math.round(bw * k), 7, k < 0.1 ? '#ffd23f' : '#e23b4b');
-      G.rect(bx, 6, Math.round(bw * k), 2, k < 0.1 ? '#fff6d0' : '#ff8a96');
-      if (GAME.special && !S.specialUsed) G.rect(bx + Math.round(bw * 0.1), 4, 1, 11, '#ffd23f');   // 1/10 的位置
+      if (BOSS) {
+        G.text('恶龙', 5, 4, { color: '#ffb3c6' });
+        const bx = 34, bw = G.W - 42, k = dr.hp / DRAGON_HP;
+        G.rect(bx - 1, 5, bw + 2, 9, '#ffffff');
+        G.rect(bx, 6, bw, 7, '#3a1020');
+        G.rect(bx, 6, Math.round(bw * k), 7, k < 0.1 ? '#ffd23f' : '#e23b4b');
+        G.rect(bx, 6, Math.round(bw * k), 2, k < 0.1 ? '#fff6d0' : '#ff8a96');
+        if (GAME.special && !S.specialUsed) G.rect(bx + Math.round(bw * 0.1), 4, 1, 11, '#ffd23f');
+      } else {
+        const [tag, name] = TEXT.floors[floor];
+        G.text(tag + ' ' + name, 5, 4, { color: '#ffb3c6' });
+      }
       UI.hearts(5, 19, Math.max(0, boy.hp), G.maxHp());
-      G.text('弹弓Lv' + GAME.weapon, G.W - 6, 18, { color: '#ffd23f', align: 'right' });
+      G.text('弹弓Lv' + lv, G.W - 6, 18, { color: '#ffd23f', align: 'right' });
       G.draw(A.muted ? G.SPR.soundOff : G.SPR.soundOn, G.W - 66, 19);
     }
 
     A.startBgm('battle');
-    A.play('roar');
+    if (BOSS) A.play('roar');
 
-    return {
+    const scene = {
       update(dt) {
+        dt = Math.min(dt, 1 / 30);
         S.t += dt; S.pt += dt;
-        const fy = floorY();
+        const fy = F();
+        // 屏幕高度变了（转屏、地址栏收起）：地面跟着移动，所有东西一起平移
+        if (S.lastF !== fy) {
+          const d = fy - S.lastF;
+          boy.y += d; dr.y += d; girl.y += d;
+          if (S.safe) S.safe.y += d;
+          for (const f of foes) f.y += d;
+          for (const f of S.fire) f.y += d;
+          for (const b of S.bullets) b.y += d;
+          S.lastF = fy;
+        }
         boy.inv = Math.max(0, boy.inv - dt);
         dr.hit = Math.max(0, dr.hit - dt);
+        S.jumpBuf -= dt;
+        S.flash = (S.flash || 0) - dt;
 
-        if (S.phase === 'intro' && S.pt > 1.8) setPhase('fight');
-        const fighting = S.phase === 'fight' || S.phase === 'intro';
-        // 恶龙飞来飞去（战斗中），朝向他
-        if (fighting) {
-          S.ft += dt;
-          dr.x = G.W / 2 + Math.sin(S.ft * 0.6) * (G.W / 2 - 56);
-          dr.y = 92 + Math.sin(S.ft * 1.3) * 8;
-          dr.flip = boy.x > dr.x;
+        if (S.phase === 'title' && S.pt > 1.6) {
+          if (BOSS) { setPhase('bossIntro'); say(TEXT.bossHi, 'dragon', 1.6); A.play('roar'); }
+          else setPhase('play');
         }
-        // 他跟着手指移动
-        if (fighting) {
-          const dx = boy.tx - boy.x;
-          boy.x += Math.sign(dx) * Math.min(Math.abs(dx), 170 * dt);
-          boy.x = G.clamp(boy.x, 12, G.W - 12);
-          boy.y = fy;
-        }
-        if (S.phase === 'fight') {
-          if ((boy.shot -= dt) <= 0) { boy.shot = WEAPON[GAME.weapon][0]; boyShoot(GAME.weapon); }
-          if ((dr.cd -= dt) <= 0) dragonAttack();
+        if (S.phase === 'bossIntro') {
+          if (S.pt > 1.6 && !S.bubbles.some(b => b.who === 'girl')) say(TEXT.girlHi, 'girl', 1.6);
+          if (S.pt > 3.2) setPhase('fight');
         }
 
-        // ---- 变身大招 ----
-        if (S.phase === 'special') {
-          const p = S.pt, [tx, ty] = bossSpot();
-          // 恶龙往右边让开，转过来面对她
-          dr.x += (G.W * 0.64 - dr.x) * Math.min(1, dt * 3);
-          dr.flip = false;
-          if (p > 0.3 && girl.mode === 'held') { girl.mode = 'boss'; G.flash = 0.5; G.shake = 3; burst(girl.x, girl.y - 20, 24, ['#ff4d6d', '#ffffff', '#c2185b']); }
-          if (girl.mode === 'boss') { girl.x += (tx - girl.x) * Math.min(1, dt * 4); girl.y += (ty - girl.y) * Math.min(1, dt * 4); }
-          if (p > 0.9 && !S.bubble) S.bubble = { text: TEXT.girlPower, life: 1.4, who: 'girl' };
-          if (p > 1.4 && p < 2.8) {
-            // 爱心弹幕：一颗颗大爱心砸向恶龙，血量打掉 8 成
-            if (Math.random() < dt * 22) S.parts.push({ spr: G.SPR.heartS, x: girl.x + 12, y: girl.y - 40, vx: (dr.x - girl.x) * 2.6 + G.rand(-20, 20), vy: (dr.y - girl.y + 40) * 2.6 + G.rand(-20, 20), g: 0, life: 0.38, big: true });
-            dr.hp = dr.h0 - dr.h0 * 0.8 * Math.min(1, (p - 1.4) / 1.4);
-            dr.hit = Math.floor(p * 10) % 2 ? 0.05 : 0;
-            if (Math.floor(p * 8) !== Math.floor((p - dt) * 8)) { A.play('hit'); G.shake = 2; burst(dr.x + G.rand(-20, 20), dr.y + G.rand(-15, 15), 6, ['#ff4d6d', '#ffffff', '#ffb3c6']); }
+        // ---- 他：左右走、跳、重力 ----
+        if (controls() || S.phase === 'title' || S.phase === 'bossIntro') {
+          const can = controls();
+          const dir = can ? ((held('L') || KEYS.ArrowLeft ? -1 : 0) + (held('R') || KEYS.ArrowRight ? 1 : 0)) : 0;
+          const jumpHeld = can && (held('J') || KEYS.ArrowUp || KEYS[' ']);
+          if (can && (KEYS.ArrowUp || KEYS[' ']) && !S.kj) S.jumpBuf = 0.12;
+          S.kj = KEYS.ArrowUp || KEYS[' '];
+          if (boy.inv < 1.05) boy.vx += (dir * RUN - boy.vx) * Math.min(1, dt * 12);
+          if (dir) boy.face = dir;
+          boy.coyote = boy.ground ? 0.1 : boy.coyote - dt;
+          if (can && S.jumpBuf > 0 && boy.coyote > 0) { boy.vy = -JUMP; boy.coyote = 0; S.jumpBuf = 0; A.play('jump'); }
+          if (!jumpHeld && boy.vy < -150) boy.vy = -150;
+          boy.vy = Math.min(boy.vy + GRAV * dt, 520);
+          if (moveX(boy, boy.vx * dt, HW, BH)) boy.vx = 0;
+          moveY(boy, boy.vy * dt, HW, BH);
+          if (boy.ground && solidAt(boy.x - HW, boy.y + 1) && solidAt(boy.x + HW, boy.y + 1)) S.safe = { x: boy.x, y: boy.y };
+          // 掉进岩浆
+          if (boy.y > fy + 70) {
+            A.play('hurt'); G.shake = 4;
+            boy.hp -= 10;
+            if (boy.hp <= 0) { boy.hp = 0; setPhase('lose'); A.stopBgm(); A.play('thud'); }
+            else { const s = S.safe || { x: T * 1.5, y: fy }; boy.x = s.x - boy.face * 10; boy.y = s.y; boy.vx = 0; boy.vy = 0; boy.inv = 1.3; }
           }
-          if (p > 2.8 && !dr.stunned) {
-            dr.stunned = true;
-            dr.hs = dr.hp;
-            A.play('thud');
-            G.shake = 4;
-            float(TEXT.stunned, G.W / 2, 120, '#ffd23f');
-          }
-          // 晕倒的恶龙摔到城墙上（右边）
-          if (dr.stunned) { dr.x += (G.W * 0.7 - dr.x) * Math.min(1, dt * 3); dr.y = Math.min(fy - 40, dr.y + 260 * dt); dr.flip = false; }
-          if (p > 3.6) { setPhase('approach'); float(TEXT.charge, G.W / 2, 100, '#ffffff'); A.play('jump'); }
-        }
-        // ---- 眩晕的恶龙趴在城墙上：他边走过去边平射 ----
-        if (S.phase === 'approach') {
-          const k = Math.min(1, S.pt / 2.6), x0 = S.ax0 == null ? (S.ax0 = boy.x) : S.ax0, x1 = dr.x - 62;
-          boy.x = x0 + (x1 - x0) * G.ease.inOut(k);
-          boy.y = fy;
-          dr.y = fy - 40;
-          if ((boy.shot -= dt) <= 0) { boy.shot = 0.14; boyShoot(GAME.weapon, Math.PI / 2); }
-          dr.hp = dr.hs * (1 - k);
-          if (k >= 1) win();
+          if (can && (boy.shot -= dt) <= 0) { boy.shot = WEAPON[lv][0]; shoot(); }
         }
 
-        // ---- 结局 ----
-        if (S.phase === 'win') {
-          const p = S.pt, [hx, hy] = clawPos();
-          if (!dr.gone && Math.random() < dt * 8) burst(dr.x + G.rand(-36, 36), dr.y + G.rand(-30, 25), 10, ['#ff9f1c', '#ffd23f', '#ffffff', '#7a2a8a'], 70);
-          if (p > 1.2 && !dr.gone) { dr.gone = true; burst(dr.x, dr.y, 50, ['#ffffff', '#ffd23f', '#a64ab4', '#ff4d6d'], 110); A.play('boom'); G.flash = 0.5; }
-          // 她：被抓着的 → 掉下来；变身的 → 变回原样飘下来
-          if (girl.mode === 'held' && p > 0.4) { girl.mode = 'fall'; girl.x = hx; girl.y = hy + 30; girl.vy = 0; }
-          if (girl.mode === 'boss' && p > 1.4) { girl.mode = 'fall'; G.flash = 0.4; burst(girl.x, girl.y - 20, 20, ['#ff4d6d', '#ffffff']); girl.vy = 0; A.play('sparkle'); }
-          if (girl.mode === 'fall') {
-            girl.vy += 300 * dt; girl.y += girl.vy * dt;
-            girl.x += (G.W / 2 + 12 - girl.x) * Math.min(1, dt * 2);
-            if (girl.y >= fy) { girl.y = fy; girl.mode = 'free'; A.play('step'); }
+        // ---- 镜头 ----
+        S.cam = G.clamp(boy.x - G.W * 0.4, 0, Math.max(0, LW - G.W));
+        if (BOSS) S.cam = Math.max(0, (LW - G.W) / 2);
+
+        // ---- 小怪 ----
+        const live = controls();
+        for (const f of foes) {
+          if (f.dead) continue;
+          f.hit = Math.max(0, f.hit - dt);
+          if (!f.active) {
+            if (f.x > S.cam - 10 && f.x < S.cam + G.W + 10) { f.active = true; poof(f.x - S.cam, f.y - 8); if ((S.popSfx -= 1) <= 0) { A.play('pop'); S.popSfx = 1; } }
+            continue;
           }
-          boy.y += (fy - boy.y) * Math.min(1, dt * 4);
-          if (p > 1.8) boy.x += (G.W / 2 - 12 - boy.x) * Math.min(1, dt * 3);
-          if (girl.mode === 'free' && p > 1.8) girl.x += (G.W / 2 + 12 - girl.x) * Math.min(1, dt * 3);
-          // 抱在一起：往中间靠、身体倾斜
-          if (p > 3 && girl.mode === 'free') {
-            const lean = Math.min(1, (p - 3) / 0.3);
-            girl.ang = -0.14 * lean; girl.flip = true;
-            boy.lean = lean;
-            if (!S.hugged) { S.hugged = true; A.play('love'); }
-            if (Math.random() < dt * 6) S.parts.push({ spr: G.SPR.heartS, x: G.W / 2 + G.rand(-10, 10), y: fy - 40, vx: G.rand(-25, 25), vy: G.rand(-60, -30), g: 0, life: 1.6 });
+          if (!live) continue;
+          if (f.k === 'b') {
+            f.t = (f.t || 0) + dt;
+            const px = f.x;
+            f.x = f.x0 + Math.sin(f.t * 1.3 + f.ph) * 30;
+            f.y = fy - (f.y0 - 1) * T - T / 2 + Math.sin(f.t * 2.7 + f.ph) * 7;
+            f.dir = f.x > px ? 1 : -1;
+          } else {
+            f.vx = f.dir * (f.k === 'r' ? 16 : 26);
+            if (moveX(f, f.vx * dt, f.hw, f.h)) f.dir *= -1;
+            f.vy = Math.min(f.vy + GRAV * dt, 400);
+            moveY(f, f.vy * dt, f.hw, f.h);
+            if (f.ground && !solidAt(f.x + f.dir * (f.hw + 2), f.y + 2)) f.dir *= -1;
+            if (f.y > fy + 80) f.dead = true;
+            // 红小鬼：朝他扔火球
+            if (f.k === 'r' && (f.cd -= dt) <= 0 && Math.abs(boy.x - f.x) < 130) {
+              f.cd = 2.4;
+              f.dir = Math.sign(boy.x - f.x) || 1;
+              S.fire.push({ x: f.x, y: f.y - 12, vx: f.dir * 85, vy: -110, g: 260, small: true });
+              A.play('fireball');
+            }
+          }
+          // 碰到他：从上面踩下去就踩扁，否则他受伤
+          const top = f.y - f.h;
+          if (Math.abs(boy.x - f.x) < HW + f.hw && boy.y > top && boy.y - BH < f.y) {
+            if (boy.vy > 30 && boy.y - top < 10) {
+              f.dead = true; boy.vy = -250; A.play('pop');
+              burst(f.x - S.cam, f.y - 6, 12, ['#8a4ab4', '#ffffff', '#ffd23f']);
+              float('踩！', f.x - S.cam, f.y - 26, '#ffd23f');
+            } else hurt(f.x);
+          }
+        }
+
+        // ---- 爱心、楼梯门 ----
+        for (const h of hearts) {
+          const hy = fy - (h.r - 1) * T - T / 2;
+          if (!h.got && Math.abs(boy.x - h.x) < 12 && Math.abs(boy.y - 14 - hy) < 20) {
+            h.got = true;
+            boy.hp = Math.min(G.maxHp(), boy.hp + 10);
+            A.play('coin');
+            float('生命 +10', h.x - S.cam, hy - 14, '#ff8fb3');
+          }
+        }
+        if (door && S.phase === 'play' && Math.abs(boy.x - door.x) < 12 && boy.y > fy - (door.r - 1) * T - 36 && boy.y < fy - (door.r - 1) * T + 2) {
+          setPhase('clear');
+          A.play('coin');
+          float(TEXT.stairs, door.x - S.cam, fy - (door.r - 1) * T - 70, '#ffd23f');
+        }
+        if (S.phase === 'clear' && S.pt > 0.7 && !S.going) { S.going = true; G.transition(() => G.Battle(floor + 1, boy.hp)); }
+
+        // ---- 恶龙 ----
+        if (BOSS) {
+          if (S.phase === 'fight' || S.phase === 'bossIntro' || S.phase === 'title') {
+            S.ft += dt;
+            dr.x = LW - 72 + Math.sin(S.ft * 0.55) * 22;
+            dr.y = fy - 66 + Math.sin(S.ft * 1.4) * 12;
+            dr.flip = false;
+          }
+          if (S.phase === 'fight') {
+            if ((dr.cd -= dt) <= 0) dragonAttack();
+            if (Math.abs(boy.x - dr.x) < 34 && boy.y - BH < dr.y + 34 && boy.y > dr.y - 30) hurt(dr.x);
+          }
+          // ---- 变身偷袭 ----
+          if (S.phase === 'special') {
+            const p = S.pt;
+            if (p > 0.4 && girl.mode === 'cage') {
+              girl.mode = 'boss'; S.cage = false; G.flash = 0.5; G.shake = 4; A.play('boom');
+              burst(cageX() - S.cam, fy - 24, 30, ['#7a7088', '#ff4d6d', '#ffffff', '#c2185b'], 90);
+            }
+            if (girl.mode === 'boss') { girl.y += (fy - 16 - girl.y) * Math.min(1, dt * 4); girl.x += (cageX() - 4 - girl.x) * Math.min(1, dt * 4); }
+            if (p > 0.6 && p < 0.9) dr.flip = Math.floor(p * 12) % 2 === 0;   // 恶龙慌张地回头
+            if (p > 0.9 && !S.saidPower) { S.saidPower = true; say(TEXT.girlPower, 'girl', 1.4); }
+            if (p > 1.4 && p < 2.8) {
+              dr.flip = true;
+              if (Math.random() < dt * 22) S.parts.push({ spr: G.SPR.heartS, x: girl.x - S.cam - 12, y: girl.y - 40, vx: (dr.x - girl.x) * 2.6 + G.rand(-20, 20), vy: (dr.y - girl.y + 40) * 2.6 + G.rand(-20, 20), g: 0, life: 0.38, big: true });
+              dr.hp = dr.h0 - dr.h0 * 0.8 * Math.min(1, (p - 1.4) / 1.4);
+              dr.hit = Math.floor(p * 10) % 2 ? 0.05 : 0;
+              if (Math.floor(p * 8) !== Math.floor((p - dt) * 8)) { A.play('hit'); G.shake = 2; burst(dr.x - S.cam + G.rand(-20, 20), dr.y + G.rand(-15, 15), 6, ['#ff4d6d', '#ffffff', '#ffb3c6']); }
+            }
+            if (p > 2.8 && !dr.stunned) { dr.stunned = true; dr.hs = dr.hp; A.play('thud'); G.shake = 4; float(TEXT.stunned, G.W / 2, 70, '#ffd23f'); }
+            if (dr.stunned) { dr.y = Math.min(fy - 40, dr.y + 260 * dt); dr.flip = false; }
+            if (p > 3.6) { setPhase('approach'); float(TEXT.charge, G.W / 2, 90, '#ffffff'); A.play('jump'); S.ax0 = boy.x; }
+          }
+          if (S.phase === 'approach') {
+            const k = Math.min(1, S.pt / 2.6), x1 = Math.min(S.ax0, dr.x - 60);
+            boy.x = S.ax0 + (x1 - S.ax0) * G.ease.inOut(k);
+            boy.face = 1; boy.y = fy; boy.vx = 20;
+            if ((boy.shot -= dt) <= 0) { boy.shot = 0.14; shoot(1); }
+            dr.hp = dr.hs * (1 - k);
+            if (k >= 1) win();
+          }
+          // ---- 结局 ----
+          if (S.phase === 'win') {
+            const p = S.pt, mid = S.cam + G.W / 2;
+            if (!dr.gone && Math.random() < dt * 8) burst(dr.x - S.cam + G.rand(-36, 36), dr.y + G.rand(-30, 25), 10, ['#ff9f1c', '#ffd23f', '#ffffff', '#7a2a8a'], 70);
+            if (p > 1.2 && !dr.gone) { dr.gone = true; burst(dr.x - S.cam, dr.y, 50, ['#ffffff', '#ffd23f', '#a64ab4', '#ff4d6d'], 110); A.play('boom'); G.flash = 0.5; }
+            if (girl.mode === 'cage' && p > 1.3) { girl.mode = 'free'; S.cage = false; A.play('pop'); burst(cageX() - S.cam, fy - 24, 24, ['#7a7088', '#ffffff', '#ffd23f'], 80); }
+            if (girl.mode === 'boss' && p > 1.4) { girl.mode = 'fall'; G.flash = 0.4; burst(girl.x - S.cam, girl.y - 20, 20, ['#ff4d6d', '#ffffff']); girl.vy = 0; A.play('sparkle'); }
+            if (girl.mode === 'fall') { girl.vy += 300 * dt; girl.y += girl.vy * dt; if (girl.y >= fy) { girl.y = fy; girl.mode = 'free'; A.play('step'); } }
+            boy.vy = 0; boy.y += (fy - boy.y) * Math.min(1, dt * 4);
+            if (p > 1.8) boy.x += (mid - 12 - boy.x) * Math.min(1, dt * 3);
+            if (girl.mode === 'free' && p > 1.8) { girl.x += (mid + 12 - girl.x) * Math.min(1, dt * 3); girl.flip = true; }
+            if (p > 3 && girl.mode === 'free') {
+              const lean = Math.min(1, (p - 3) / 0.3);
+              girl.ang = -0.14 * lean; boy.lean = lean; boy.face = 1;
+              if (!S.hugged) { S.hugged = true; A.play('love'); }
+              if (Math.random() < dt * 6) S.parts.push({ spr: G.SPR.heartS, x: G.W / 2 + G.rand(-10, 10), y: fy - 40, vx: G.rand(-25, 25), vy: G.rand(-60, -30), g: 0, life: 1.6 });
+            }
           }
         }
 
         // ---- 子弹、火球、粒子 ----
-        for (const b of S.bullets) { b.x += b.vx * dt; b.y += b.vy * dt; if (hitDragon(b.x, b.y)) { b.dead = true; burst(b.x, b.y, 3, ['#ffffff', '#ffd23f']); damage(GAME.atk); } }
-        S.bullets = S.bullets.filter(b => !b.dead && b.y > -10 && b.x > -10 && b.x < G.W + 10);
-        for (const f of S.fire) {
-          f.x += f.vx * dt; f.y += f.vy * dt;
-          if (Math.abs(f.x - boy.x) < 10 && f.y > boy.y - 32 && f.y < boy.y - 2) { f.dead = true; burst(f.x, f.y, 8, ['#ff9f1c', '#ffd23f']); hurtBoy(); }
+        for (const b of S.bullets) {
+          b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+          if (solidAt(b.x, b.y)) { b.dead = true; burst(b.x - S.cam, b.y, 3, ['#c8c0d0', '#ffffff']); continue; }
+          for (const f of foes) {
+            if (f.dead || !f.active) continue;
+            if (Math.abs(b.x - f.x) < f.hw + 2 && b.y > f.y - f.h - 2 && b.y < f.y + 2) {
+              b.dead = true; f.hp -= GAME.atk; f.hit = 0.12;
+              if (f.k !== 'b') moveX(f, Math.sign(b.vx) * 4, f.hw, f.h);   // 被打得往后一退
+              burst(b.x - S.cam, b.y, 4, ['#ffffff', '#ffd23f']);
+              if (f.hp <= 0) { f.dead = true; A.play('pop'); G.shake = Math.max(G.shake, 2); burst(f.x - S.cam, f.y - 6, 16, ['#8a4ab4', '#ffffff', '#ffd23f', '#ff4d6d'], 80); }
+              else A.play('hit');
+              break;
+            }
+          }
+          if (!b.dead && hitDragon(b.x, b.y)) { b.dead = true; burst(b.x - S.cam, b.y, 3, ['#ffffff', '#ffd23f']); damage(GAME.atk); }
         }
-        S.fire = S.fire.filter(f => !f.dead && f.y < G.H + 10 && f.x > -10 && f.x < G.W + 10);
+        S.bullets = S.bullets.filter(b => !b.dead && b.life > 0);
+        for (const f of S.fire) {
+          f.vy += (f.g || 0) * dt; f.x += f.vx * dt; f.y += f.vy * dt;
+          if (Math.abs(f.x - boy.x) < HW + 3 && f.y > boy.y - BH && f.y < boy.y) { f.dead = true; burst(f.x - S.cam, f.y, 8, ['#ff9f1c', '#ffd23f']); hurt(f.x); }
+          else if (f.small && solidAt(f.x, f.y)) { f.dead = true; burst(f.x - S.cam, f.y, 5, ['#ff9f1c', '#ffd23f']); }
+        }
+        S.fire = S.fire.filter(f => !f.dead && f.y < fy + 60 && f.x > S.cam - 20 && f.x < S.cam + G.W + 20);
         for (const p of S.parts) { p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
         S.parts = S.parts.filter(p => p.life > 0);
         for (const f of S.floats) { f.y -= 10 * dt; f.life -= dt; }
         S.floats = S.floats.filter(f => f.life > 0);
-        if (S.bubble && (S.bubble.life -= dt) <= 0) S.bubble = null;
+        for (const b of S.bubbles) b.life -= dt;
+        S.bubbles = S.bubbles.filter(b => b.life > 0);
       },
 
       draw(ctx) {
-        const W2 = G.W / 2, H2 = Math.ceil(G.H / 2);
+        const W2 = G.W / 2, H2 = Math.ceil(G.H / 2), fy = F();
         if (!wb || wb.width !== W2 || wb.height !== H2) wb = G.makeCanvas(W2, H2);
         const main = G.ctx;
         G.ctx = wb.getContext('2d');
         G.ctx.imageSmoothingEnabled = false;
-        drawBg();
+        drawBg(W2, H2);
         G.ctx = main;
         ctx.drawImage(wb, 0, 0, W2 * 2, H2 * 2);
 
-        if (girl.mode === 'held') drawGirl();
+        drawDoor();
+        for (const h of hearts) {
+          if (h.got) continue;
+          const x = Math.round(h.x - S.cam), y = fy - (h.r - 1) * T - T / 2 + Math.round(Math.sin(G.t * 3 + h.x) * 2);
+          G.draw(G.SPR.heartS, x - 5, y - 4, 2);
+        }
+        drawCage(false);
+        if (girl.mode === 'cage' || girl.mode === 'free') drawGirl();
+        drawCage(true);
         drawDragon();
-        if (girl.mode !== 'held') drawGirl();
-        // 火球：橙色外圈 + 黄色芯，一闪一闪
+        if (girl.mode === 'boss' || girl.mode === 'fall') drawGirl();
+        for (const f of foes) drawFoe(f);
         for (const f of S.fire) {
-          const fl = Math.floor(G.t * 20) % 2;
-          G.rect(f.x - f.vx * 0.04 - 1, f.y - f.vy * 0.04 - 1, 3, 3, '#ff5a36');
-          G.circle(f.x, f.y, 4, '#ff5a36');
-          G.circle(f.x, f.y, 3, fl ? '#ff9f1c' : '#ffb347');
-          G.rect(f.x - 1, f.y - 1, 2, 2, '#fff6d0');
+          const x = f.x - S.cam, fl = Math.floor(G.t * 20) % 2, r = f.small ? 3 : 4;
+          G.circle(x, f.y, r, '#ff5a36');
+          G.circle(x, f.y, r - 1, fl ? '#ff9f1c' : '#ffb347');
+          G.rect(x - 1, f.y - 1, 2, 2, '#fff6d0');
         }
-        for (const b of S.bullets) drawBullet(b);
-        // 他（受击后无敌时间里一闪一闪），手里举着弹弓
-        const lose = S.phase === 'lose';
-        if (!(boy.inv > 0 && Math.floor(S.t * 16) % 2)) {
-          const lean = boy.lean || 0;
-          ART.drawHero(P.boy, boy.x + lean * 4, boy.y, { ang: lose ? -1.45 : 0.14 * lean, walk: S.phase === 'approach' });
-          if (S.phase === 'approach') {   // 平举弹弓
-            const x = Math.round(boy.x) + 12, y = Math.round(boy.y) - 20;
-            G.rect(x, y - 3, 4, 1, '#8a5a3c'); G.rect(x, y + 3, 4, 1, '#8a5a3c'); G.rect(x - 3, y, 4, 1, '#6e4630'); G.rect(x + 3, y - 2, 1, 5, '#ff4d6d');
-          } else if (!lose && S.phase !== 'win') {
-            const x = Math.round(boy.x) + 7, y = Math.round(boy.y) - 30;
-            G.rect(x - 3, y - 4, 1, 4, '#8a5a3c'); G.rect(x + 3, y - 4, 1, 4, '#8a5a3c');
-            G.rect(x - 2, y, 5, 1, '#8a5a3c'); G.rect(x, y + 1, 1, 4, '#6e4630');
-            G.rect(x - 2, y - 4, 5, 1, '#ff4d6d');
-          }
+        for (const b of S.bullets) {
+          const x = b.x - S.cam;
+          if (lv >= 3) G.draw(G.SPR.heartS, x - 2, b.y - 2);
+          else if (lv === 2) { G.rect(x - 3, b.y - 1, 6, 2, '#ffffff'); G.rect(x - 1, b.y - 1, 3, 2, '#a8e4fa'); }
+          else { G.rect(x - 1, b.y - 1, 3, 3, '#1b1433'); G.rect(x - 1, b.y - 1, 2, 2, '#c8c0d0'); }
         }
+        drawBoy();
         for (const p of S.parts) {
           if (p.life < 0.15 && Math.floor(G.t * 20) % 2) continue;
           if (p.spr) G.draw(p.spr, p.x - (p.big ? 5 : 2), p.y - (p.big ? 5 : 2), p.big ? 2 : 1);
           else G.rect(p.x, p.y, p.s, p.s, p.c);
         }
         for (const f of S.floats) G.text(f.text, f.x, f.y, { color: f.c, align: 'center', shadow: '#1b1433' });
-        if (S.bubble) UI.bubble(S.bubble.text, girl.x, girl.y - 64);
+        for (const b of S.bubbles) {
+          if (b.who === 'girl') UI.bubble(b.text, Math.min(G.W - 40, girl.x - S.cam - (girl.mode === 'boss' ? 6 : 0)), girl.y - (girl.mode === 'boss' ? 66 : 44));
+          else { const [hx, hy] = headPos(); UI.bubble(b.text, Math.max(56, hx - S.cam), Math.max(48, hy - 22)); }
+        }
 
         drawHud();
         const blink = Math.floor(G.t * 2.5) % 2 === 0;
-        if (S.phase === 'intro') {
-          if (Math.floor(S.t * 8) % 2) ART.logo('BATTLE!', Math.round(G.H * 0.4), '#ff4d6d', 3, '#ffb3c6');
-          G.text(TEXT.hint, G.W / 2, Math.round(G.H * 0.4) + 30, { color: '#ffffff', align: 'center', shadow: '#1b1433' });
+        if (!['win', 'prompt', 'special', 'approach', 'lose'].includes(S.phase)) {
+          const b = BTNS();
+          UI.arrowBtn(b.L[0], b.L[1], -1, held('L'));
+          UI.arrowBtn(b.R[0], b.R[1], 1, held('R'));
+          jumpBtn(b.J[0], b.J[1], held('J'));
         }
-        if (S.phase === 'fight' && S.pt < 2.5) G.text(TEXT.hint, G.W / 2, G.H - 22, { color: '#ffffff', align: 'center', shadow: '#1b1433' });
+        // 每层开头的标题
+        if (S.phase === 'title') {
+          const [tag, name] = TEXT.floors[floor], y = Math.round(G.H * 0.3);
+          ctx.fillStyle = 'rgba(20,8,30,0.6)';
+          ctx.fillRect(0, y - 8, G.W, 66);
+          ART.logo(tag, y, '#ff4d6d', 3, '#ffb3c6');
+          G.text(name, G.W / 2, y + 28, { color: '#ffffff', align: 'center', shadow: '#1b1433' });
+          if (!BOSS) G.text(TEXT.summon, G.W / 2, y + 44, { color: '#c08ad8', align: 'center', shadow: '#1b1433' });
+        }
+        if (floor === 0 && S.phase === 'play' && S.pt < 5) {
+          G.text(TEXT.help1, G.W / 2, 40, { color: '#ffffff', align: 'center', shadow: '#1b1433' });
+          G.text(TEXT.help2, G.W / 2, 56, { color: '#ffffff', align: 'center', shadow: '#1b1433' });
+        }
         if (S.phase === 'prompt') {
           ctx.fillStyle = 'rgba(20,8,30,0.45)';
           ctx.fillRect(0, 30, G.W, G.H - 30);
-          G.text(TEXT.ready, G.W / 2, Math.round(G.H * 0.64) - 22, { color: '#ffd23f', align: 'center', shadow: '#1b1433', wave: true });
           const [x, y, w, h] = specialBtn(), off = blink ? 0 : 2;
+          G.text(TEXT.ready, G.W / 2, y - 22, { color: '#ffd23f', align: 'center', shadow: '#1b1433', wave: true });
           G.box(x, y + 3, w, h, '#4a0a1e', '#1b1433');
           G.box(x, y + off, w, h, '#ff4d6d', '#1b1433');
           G.rect(x + 2, y + off + 1, w - 4, 1, '#ffb3c6');
@@ -377,13 +753,13 @@
           ART.logo('HAPPY', drop(3.5, 44), '#ff4d6d', 3, '#ffb3c6');
           ART.logo("VALENTINE'S", drop(3.75, 74), '#ffffff', 2, '#ffd1dc');
           if (S.pt > 4.6) G.text(TEXT.end, G.W / 2, 100, { color: '#ffb3c6', align: 'center', shadow: '#1b1433' });
-          if (S.pt > 5.6 && blink) G.text(TEXT.restart, G.W / 2, G.H - 22, { color: '#ffffff', align: 'center', shadow: '#1b1433' });
+          if (S.pt > 5.6 && blink) G.text(TEXT.restart, G.W / 2, G.H - 30, { color: '#ffffff', align: 'center', shadow: '#1b1433' });
         }
-        if (lose) {
+        if (S.phase === 'lose') {
           ctx.fillStyle = 'rgba(20,8,30,0.5)';
           ctx.fillRect(0, 30, G.W, G.H - 30);
-          G.text(TEXT.lose, G.W / 2, Math.round(G.H * 0.42), { color: '#ffffff', align: 'center', shadow: '#1b1433' });
-          if (S.pt > 1.2 && blink) G.text(TEXT.retry, G.W / 2, Math.round(G.H * 0.42) + 20, { color: '#ffd23f', align: 'center', shadow: '#1b1433' });
+          G.text(TEXT.lose, G.W / 2, Math.round(G.H * 0.38), { color: '#ffffff', align: 'center', shadow: '#1b1433' });
+          if (S.pt > 1.2 && blink) G.text(TEXT.retry, G.W / 2, Math.round(G.H * 0.38) + 20, { color: '#ffd23f', align: 'center', shadow: '#1b1433' });
         }
       },
 
@@ -394,14 +770,18 @@
           if (x >= bx - 6 && x < bx + bw + 6 && y >= by - 6 && y < by + bh + 8) useSpecial();
           return;
         }
-        if (S.phase === 'lose' && S.pt > 1.2) { A.play('blip'); G.transition(() => G.Battle()); return; }
+        if (S.phase === 'lose' && S.pt > 1.2) { A.play('blip'); G.transition(() => G.Battle(floor)); return; }
         if (S.phase === 'win' && S.pt > 5.6) { A.play('coin'); G.transition(() => G.Intro()); return; }
-        S.drag = id;
-        boy.tx = x;
+        const k = hitBtn(x, y);
+        if (k) { S.hold[id] = k; if (k === 'J') S.jumpBuf = 0.12; }
       },
-      move(x, y, id) { if (S.drag === id) boy.tx = x; },
-      up(x, y, id) { if (S.drag === id) S.drag = null; },
+      move(x, y, id) {
+        // 手指滑到另一个方向键上也算
+        if (S.hold[id] === 'L' || S.hold[id] === 'R') { const k = hitBtn(x, y); if (k === 'L' || k === 'R') S.hold[id] = k; }
+      },
+      up(x, y, id) { delete S.hold[id]; },
       _state: S,
     };
+    return scene;
   };
 })();
