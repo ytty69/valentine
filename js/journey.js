@@ -268,12 +268,14 @@
     }
     // ---------- 隐藏结局的最后一段：e 是他走到花圃后过了几秒 ----------
     // 种花 → 走回屋里（小狗跟到门口，没进去，在门口打转）→ 2 秒后他搬着椅子出来 → 放在花圃右边 → 面对花圃坐下，小狗坐在他脚边
-    const DOOR_X = 44, CHAIR_X = 120, DOG_SAD_X = 115, DOG_SIT_X = 111;
-    const WT = { leave: 6.0, atDoor: 8.6, inside: 8.8, out: 10.8, carryTo: 13.6, chairDown: 13.9, sit: 14.3, end: 15.5 };
+    const DOOR_X = 44, CHAIR_X = 120, DOG_SAD_X = 123, DOG_SIT_X = 111, BACK_X = WALK_STOP + 8;
+    const WT = { stand: 2.4, stepBack: 3.0, leave: 6.0, atDoor: 8.6, inside: 8.8, out: 10.8, carryTo: 13.6, chairDown: 13.9, sit: 14.3, end: 15.5 };
     const lerp = (a, b, k) => a + (b - a) * G.clamp(k, 0, 1);
     function walkerAt(e) {
-      if (e < WT.leave) return { x: WALK_STOP, flip: true, walk: false };
-      if (e < WT.atDoor) return { x: lerp(WALK_STOP, DOOR_X, (e - WT.leave) / (WT.atDoor - WT.leave)), flip: true, walk: true };
+      if (e < WT.stand) return { x: WALK_STOP, flip: true, walk: false };
+      if (e < WT.stepBack) return { x: lerp(WALK_STOP, BACK_X, (e - WT.stand) / (WT.stepBack - WT.stand)), flip: true, walk: true };   // 种好后往右退两步，让花露出来
+      if (e < WT.leave) return { x: BACK_X, flip: true, walk: false };
+      if (e < WT.atDoor) return { x: lerp(BACK_X, DOOR_X, (e - WT.leave) / (WT.atDoor - WT.leave)), flip: true, walk: true };
       if (e < WT.inside) return { x: DOOR_X, flip: true, walk: false };
       if (e < WT.out) return { hidden: true, x: DOOR_X };
       if (e < WT.carryTo) return { x: lerp(DOOR_X, CHAIR_X + 6, (e - WT.out) / (WT.carryTo - WT.out)), flip: false, walk: true, carry: true };
