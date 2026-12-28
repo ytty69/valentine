@@ -111,7 +111,9 @@
       const row = rows[NR - 1 - r];
       return row ? (row[c] || ' ') : ' ';
     };
-    const solid = (c, r) => /[#=]/.test(ch(c, r));
+    // 顶楼的木台子会被火雨烧着、砸碎（过一会儿再长回来）
+    const tkey = (c, r) => c + ',' + r;
+    const solid = (c, r) => { const k = ch(c, r); return k === '#' || (k === '=' && !(S.wood[tkey(c, r)] || {}).broken); };
     const rowAt = y => Math.ceil((F() - y) / T);
     const solidAt = (x, y) => solid(Math.floor(x / T), rowAt(y));
 
@@ -136,6 +138,7 @@
       dragon: { x: 0, y: 0, hp: DRAGON_HP, hit: 0, flip: false, cd: 2, n: 0, stunned: false, gone: false, h0: 0, hs: 0 },
       girl: { mode: 'cage', x: 0, y: 0, vy: 0 },
       cage: true,
+      wood: {},   // 木台子的状态：hits 被砸几下 / burn 还要烧几秒 / broken 碎了 / re 几秒后长回来
     };
     const boy = S.boy, dr = S.dragon, girl = S.girl;
     boy.y = F();
@@ -261,6 +264,34 @@
       if (angry) { const a = Math.atan2(boy.y - 18 - my, boy.x - mx); fire(my, Math.cos(a) * 80, Math.sin(a) * 80); }
       dr.cd = angry ? 1.6 : 2;
     }
+    // 一整块木台子（左右连着的 = ）
+    function plank(c, r) {
+      let a = c, b = c;
+      while (ch(a - 1, r) === '=') a--;
+      while (ch(b + 1, r) === '=') b++;
+      const out = [];
+      for (let i = a; i <= b; i++) out.push(i);
+      return out;
+    }
+    const wd = (c, r) => S.wood[tkey(c, r)] || (S.wood[tkey(c, r)] = { hits: 0, burn: 0, broken: false, re: 0 });
+    // 火雨砸到木台子：烧起来，第二下就碎掉
+    function hitPlank(c, r) {
+      const cs = plank(c, r), hits = wd(c, r).hits + 1, fy = F();
+      for (const i of cs) {
+        const w = wd(i, r);
+        w.hits = hits;
+        if (hits >= 2) {
+          w.broken = true; w.burn = 0; w.re = 7;
+          burst(i * T + T / 2 - S.cam, fy - r * T + 2, 8, ['#8a5a3c', '#5a3d2b', '#ff9f1c', '#ffd23f'], 80);
+        } else w.burn = 1.8;
+      }
+      if (hits >= 2) { A.play('thud'); G.shake = Math.max(G.shake, 3); }
+    }
+    // 火球砸到地上 / 台子上：往两边溅出小火星
+    function splash(x, y) {
+      for (const d of [-1, 1]) S.fire.push({ x: x + d * 4, y: y - 3, vx: d * 80, vy: 0, g: 0, small: true, life: 0.55 });
+    }
+
     function damage(n) {
       if (S.phase !== 'fight') return;
       dr.hp = Math.max(0, dr.hp - n);
@@ -371,8 +402,14 @@
           if (!solid(c, r)) continue;
           const y = fy2 - r * T / 2, wood = ch(c, r) === '=';
           if (wood) {
-            G.rect(x, y, T / 2, 4, '#5a3d2b'); G.rect(x, y, T / 2, 1, '#c08a5a'); G.rect(x, y + 1, T / 2, 2, '#8a5a3c');
+            const w = S.wood[tkey(c, r)] || {};
+            G.rect(x, y, T / 2, 4, '#5a3d2b'); G.rect(x, y, T / 2, 1, w.hits ? '#6a4030' : '#c08a5a'); G.rect(x, y + 1, T / 2, 2, w.hits ? '#4a2e22' : '#8a5a3c');
             G.rect(x + 3, y + 1, 1, 2, '#5a3d2b');
+            if (w.hits) G.rect(x + 5, y, 1, 3, '#1b1433');   // 裂缝
+            if (w.burn > 0) {
+              const fl = Math.floor(G.t * 10 + c) % 2;
+              G.rect(x + 1, y - 2 - fl, 2, 2 + fl, '#ff5a36'); G.rect(x + 5, y - 3 + fl, 2, 3 - fl, '#ff9f1c'); G.rect(x + 2, y - 1, 1, 1, '#ffd23f');
+            }
             continue;
           }
           G.rect(x, y, T / 2, r === 0 ? H2 - y : T / 2, pal[2]);
@@ -696,10 +733,32 @@
         // 火雨的落点：时间到了就从天上掉火球
         for (const m of S.marks) if ((m.t -= dt) <= 0 && !m.done) { m.done = true; S.fire.push({ x: m.x, y: 30, vx: 0, vy: 260, g: 0, fall: true }); }
         S.marks = S.marks.filter(m => !m.done);
+        // 木台子：烧着的会烫脚，碎掉的过几秒长回来（他站在那儿时先不长）
+        for (const k in S.wood) {
+          const w = S.wood[k], [c, r] = k.split(',').map(Number);
+          if (w.burn > 0) w.burn -= dt;
+          if (w.broken && (w.re -= dt) <= 0) {
+            const top = fy - r * T;
+            if (!(Math.abs(boy.x - (c * T + T / 2)) < T / 2 + HW && boy.y > top - 2 && boy.y - BH < top + T)) {
+              w.broken = false; w.hits = 0; poof(c * T + T / 2 - S.cam, top + 2);
+            }
+          }
+        }
+        if (boy.ground && S.phase === 'fight') {
+          const c = Math.floor(boy.x / T), r = rowAt(boy.y + 1);
+          if (ch(c, r) === '=' && (S.wood[tkey(c, r)] || {}).burn > 0) hurt(boy.x);
+        }
         for (const f of S.fire) {
           f.vy += (f.g || 0) * dt; f.x += f.vx * dt; f.y += f.vy * dt;
           if (f.roll && f.y >= fy - 6) { f.y = fy - 6; f.vy = 0; f.g = 0; f.vx = -130; f.roll = false; f.rolling = true; burst(f.x - S.cam, fy - 4, 5, ['#ff9f1c', '#ffd23f']); }
-          if (f.fall && solidAt(f.x, f.y + 3)) { f.dead = true; G.shake = Math.max(G.shake, 2); burst(f.x - S.cam, f.y, 10, ['#ff5a36', '#ff9f1c', '#ffd23f']); continue; }
+          if (f.life != null && (f.life -= dt) <= 0) { f.dead = true; continue; }
+          if (f.fall && solidAt(f.x, f.y + 3)) {
+            f.dead = true; G.shake = Math.max(G.shake, 2); burst(f.x - S.cam, f.y, 10, ['#ff5a36', '#ff9f1c', '#ffd23f']);
+            const c = Math.floor(f.x / T), r = rowAt(f.y + 3);
+            if (ch(c, r) === '=') hitPlank(c, r);
+            splash(f.x, F() - r * T);
+            continue;
+          }
           if (Math.abs(f.x - boy.x) < HW + 3 && f.y > boy.y - BH && f.y < boy.y) { f.dead = true; burst(f.x - S.cam, f.y, 8, ['#ff9f1c', '#ffd23f']); hurt(f.x); }
           else if (f.small && solidAt(f.x, f.y)) { f.dead = true; burst(f.x - S.cam, f.y, 5, ['#ff9f1c', '#ffd23f']); }
         }
