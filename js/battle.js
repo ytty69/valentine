@@ -282,8 +282,10 @@
       }
       A.play('fireball');
       // 吐一颗火球落到地上，再贴着地面滚过来：跳过去
-      fire(my, -60, 40, 500);
+      const fd = dr.flip ? 1 : -1;   // 恶龙朝哪边，火球就往哪边滚
+      fire(my, 60 * fd, 40, 500);
       S.fire[S.fire.length - 1].roll = true;
+      S.fire[S.fire.length - 1].dir = fd;
       // 生气后：再朝他慢慢飞一颗
       if (angry) { const a = Math.atan2(boy.y - 18 - my, boy.x - mx); fire(my, Math.cos(a) * 80, Math.sin(a) * 80); }
       dr.cd = angry ? 1.3 : 1.7;
@@ -741,7 +743,9 @@
             if (S.phase === 'fight') S.dx += (G.clamp(boy.x + 72, 120, LW - 96) - S.dx) * Math.min(1, dt * 0.9);
             dr.x = S.dx + Math.sin(S.ft * 0.5) * 16;
             dr.y = Math.max(78, fy - 112 + Math.sin(S.ft * 1.3) * 8);
-            dr.flip = false;
+            // 他跑到恶龙身后（右边、笼子那边）时，恶龙转身朝着他
+            if (S.phase === 'fight') { if (boy.x > dr.x + 14) dr.flip = true; else if (boy.x < dr.x - 14) dr.flip = false; }
+            else dr.flip = false;
           }
           if (S.phase === 'fight') {
             if ((dr.cd -= dt) <= 0) dragonAttack();
@@ -750,7 +754,8 @@
             S.camp = under ? S.camp + dt : Math.max(0, S.camp - dt * 0.5);
             if (S.wave && (S.wave.t -= dt) <= 0) {
               const [mx, my] = mouthPos();
-              S.fire.push({ x: mx, y: my, vx: -60, vy: 40, g: 500, roll: true });
+              const fd = dr.flip ? 1 : -1;
+              S.fire.push({ x: mx, y: my, vx: 60 * fd, vy: 40, g: 500, roll: true, dir: fd });
               A.play('fireball');
               S.wave.t = 0.35;
               if (--S.wave.n <= 0) S.wave = null;
@@ -839,7 +844,7 @@
         S.marks = S.marks.filter(m => !m.done);
         for (const f of S.fire) {
           f.vy += (f.g || 0) * dt; f.x += f.vx * dt; f.y += f.vy * dt;
-          if (f.roll && f.y >= fy - 6) { f.y = fy - 6; f.vy = 0; f.g = 0; f.vx = -130; f.roll = false; f.rolling = true; burst(f.x - S.cam, fy - 4, 5, ['#ff9f1c', '#ffd23f']); }
+          if (f.roll && f.y >= fy - 6) { f.y = fy - 6; f.vy = 0; f.g = 0; f.vx = 130 * (f.dir || -1); f.roll = false; f.rolling = true; burst(f.x - S.cam, fy - 4, 5, ['#ff9f1c', '#ffd23f']); }
           if (f.fall && solidAt(f.x, f.y + 3)) { f.dead = true; G.shake = Math.max(G.shake, 2); burst(f.x - S.cam, f.y, 10, ['#ff5a36', '#ff9f1c', '#ffd23f']); continue; }
           if (Math.abs(f.x - boy.x) < HW + 3 && f.y > boy.y - BH && f.y < boy.y) { f.dead = true; burst(f.x - S.cam, f.y, 8, ['#ff9f1c', '#ffd23f']); hurt(f.x); }
           else if (f.small && solidAt(f.x, f.y)) { f.dead = true; burst(f.x - S.cam, f.y, 5, ['#ff9f1c', '#ffd23f']); }
@@ -904,7 +909,11 @@
         for (const f of S.floats) G.text(f.text, f.x, f.y, { color: f.c, align: 'center', shadow: '#1b1433' });
         for (const b of S.bubbles) {
           if (b.who === 'girl') UI.bubble(b.text, Math.min(G.W - 40, girl.x - S.cam - (girl.mode === 'boss' ? 6 : 0)), girl.y - (girl.mode === 'boss' ? 66 : 44));
-          else { const [hx, hy] = headPos(); UI.bubble(b.text, Math.max(56, hx - S.cam), Math.max(48, hy - 22)); }
+          else {
+            // 恶龙的气泡：不要顶到最上面的血条栏（栏高 30）
+            const [hx, hy] = headPos(), top = 30 + 4 + UI.wrap(b.text, 140).length * 14 + 6 + 6;
+            UI.bubble(b.text, Math.max(56, hx - S.cam), Math.max(top, hy - 22), false, 140);
+          }
         }
 
         drawHud();

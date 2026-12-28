@@ -62,8 +62,8 @@
   }
 
   // 头顶的说话气泡；think 为思考气泡（云朵形状）
-  function bubble(text, sx, headY, think) {
-    const lines = wrap(text, 104);
+  function bubble(text, sx, headY, think, maxW = 104) {
+    const lines = wrap(text, maxW);
     const w = Math.max(...lines.map(l => G.textWidth(l))) + 10, h = lines.length * 14 + 6;
     const px = Math.round(sx), bx = G.clamp(px - Math.round(w / 2), 2, G.W - w - 2), by = Math.round(headY) - h - (think ? 12 : 6);
     if (think) {
