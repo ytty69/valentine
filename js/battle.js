@@ -30,7 +30,7 @@
     retry: '点击从这一层重来',
     jump: '跳',
   };
-  const DRAGON_HP = 3600;
+  const DRAGON_HP = 4800;
   // 武器等级 → [射击间隔秒, 是否三连发]
   const WEAPON = [[0.3, false], [0.3, false], [0.22, false], [0.2, true]];
   const T = 16, GRAV = 900, JUMP = 340, RUN = 92, HW = 6, BH = 30;   // 格子大小、重力、起跳速度、跑速、他的半宽和身高
@@ -105,6 +105,7 @@
     const COLS = Math.max(...rows.map(r => r.length)), LW = COLS * T, pal = PAL[Math.min(floor, 3)];
     const F = () => 2 * Math.round((G.H - 66) / 2);   // 地面的 y（他脚踩的地方）
     const lv = Math.max(1, GAME.weapon);
+    const hpIn = hp == null ? G.maxHp() : hp;   // 进这一层时的血量：死了从这一层重来时用
 
     // ---------- 地形 ----------
     const ch = (c, r) => {
@@ -145,7 +146,7 @@
     S.lastF = F();
     for (const f of foes) f.y = F() - (f.y0 - 1) * T - (f.k === 'b' ? T / 2 : 0);
     const cageX = () => LW - 18;
-    if (BOSS) { boy.x = LW - G.W + 30; S.cam = LW - G.W; S.dx = LW - 64; dr.x = S.dx; dr.y = F() - 70; girl.x = cageX(); girl.y = F(); }
+    if (BOSS) { boy.x = 40; S.cam = 0; S.dx = LW - 96; dr.x = S.dx; dr.y = F() - 70; girl.x = cageX(); girl.y = F(); }
 
     let wb = null, sky = null, skyKey = '';
     const part = o => S.parts.push(Object.assign({ vx: 0, vy: 0, g: 0, s: 2 }, o));
@@ -194,7 +195,7 @@
     function hurt(srcX, n = 10, knock = true) {
       if (boy.inv > 0 || !['play', 'fight'].includes(S.phase)) return;
       boy.hp -= n;
-      boy.inv = 1.3;
+      boy.inv = 1;
       if (knock) { boy.vx = Math.sign(boy.x - srcX || 1) * 130; boy.vy = -170; }
       A.play('hurt');
       G.shake = 4;
@@ -231,7 +232,7 @@
     const headPos = () => { const [x, y] = dTop(); return [x + mirror(10), y + 18]; };
     const hitDragon = (x, y) => BOSS && !dr.gone && Math.abs(x - dr.x) < 40 && y > dr.y - 36 && y < dr.y + 38;
     function dragonAttack() {
-      const [mx, my] = mouthPos(), angry = dr.hp < DRAGON_HP * 0.6, fy = F();
+      const [mx, my] = mouthPos(), angry = dr.hp < DRAGON_HP * 0.7, fy = F();
       const fire = (y, vx, vy = 0, g = 0) => S.fire.push({ x: mx, y, vx, vy, g });
       // 他一直躲在台子底下：恶龙吐一串贴地滚的火球，台子下面跳不起来，只能出来躲
       if (S.camp > 1) {
@@ -259,11 +260,11 @@
       if (kind === 1) {
         // 火雨：先在地上标出落点（一闪一闪），过一会儿火球从天上砸下来——看到标记就躲开
         const x0 = Math.max(12, S.cam + 8), x1 = Math.min(LW - 12, S.cam + G.W - 8);
-        const xs = [G.clamp(boy.x, x0, x1)], n = angry ? 4 : 3;
+        const xs = [G.clamp(boy.x, x0, x1)], n = angry ? 5 : 4;
         for (let tries = 0; xs.length < n && tries < 40; tries++) { const x = G.rand(x0, x1); if (xs.every(o => Math.abs(o - x) > 28)) xs.push(x); }
-        for (const x of xs) S.marks.push({ x, t: 0.9 });
+        for (const x of xs) S.marks.push({ x, t: 0.8 });
         A.play('rumble');
-        dr.cd = angry ? 2 : 2.4;
+        dr.cd = angry ? 1.6 : 2;
         return;
       }
       A.play('fireball');
@@ -272,7 +273,7 @@
       S.fire[S.fire.length - 1].roll = true;
       // 生气后：再朝他慢慢飞一颗
       if (angry) { const a = Math.atan2(boy.y - 18 - my, boy.x - mx); fire(my, Math.cos(a) * 80, Math.sin(a) * 80); }
-      dr.cd = angry ? 1.6 : 2;
+      dr.cd = angry ? 1.3 : 1.7;
     }
     function damage(n) {
       if (S.phase !== 'fight') return;
@@ -515,12 +516,14 @@
         S.flash = (S.flash || 0) - dt;
 
         if (S.phase === 'title' && S.pt > 1.6) {
-          if (BOSS) { setPhase('bossIntro'); say(TEXT.bossHi, 'dragon', 1.6); A.play('roar'); }
+          if (BOSS) setPhase('bossIntro');
           else setPhase('play');
         }
         if (S.phase === 'bossIntro') {
-          if (S.pt > 1.6 && !S.bubbles.some(b => b.who === 'girl')) say(TEXT.girlHi, 'girl', 1.6);
-          if (S.pt > 3.2) setPhase('fight');
+          // 0~1.2 秒镜头移到右边 → 恶龙说话 → 她喊 → 4.4 秒起镜头移回他 → 开打
+          if (S.pt > 1.2 && !S.saidHi) { S.saidHi = true; say(TEXT.bossHi, 'dragon', 1.6); A.play('roar'); }
+          if (S.pt > 2.8 && !S.bubbles.some(b => b.who === 'girl')) say(TEXT.girlHi, 'girl', 1.6);
+          if (S.pt > 5.4) setPhase('fight');
         }
 
         // ---- 他：左右走、跳、重力 ----
@@ -553,8 +556,15 @@
         S.cam = G.clamp(boy.x - G.W * 0.4, 0, Math.max(0, LW - G.W));
         if (BOSS) {
           // 战斗时跟着他；开场和结局停在最右边（恶龙和笼子那边）
-          const tgt = ['fight', 'prompt'].includes(S.phase) ? G.clamp(boy.x - G.W * 0.35, 0, LW - G.W) : LW - G.W;
-          S.cam += (tgt - S.cam) * Math.min(1, dt * 4);
+          const follow = G.clamp(boy.x - G.W * 0.35, 0, LW - G.W), end = LW - G.W;
+          if (S.phase === 'title') S.cam = follow;
+          else if (S.phase === 'bossIntro') {
+            const p = S.pt, k = p < 1.2 ? p / 1.2 : p < 4.4 ? 1 : Math.max(0, 1 - (p - 4.4) / 1);
+            S.cam = follow + (end - follow) * G.ease.inOut(k);
+          } else {
+            const tgt = ['fight', 'prompt'].includes(S.phase) ? follow : end;
+            S.cam += (tgt - S.cam) * Math.min(1, dt * 4);
+          }
         }
 
         // ---- 小怪 ----
@@ -571,9 +581,9 @@
             f.t = (f.t || 0) + dt;
             const px = f.x;
             // 他靠近时，蝙蝠朝他俯冲
-            const near = Math.abs(boy.x - f.x) < 80;
-            f.x0 += (near ? Math.sign(boy.x - f.x0) * 34 : 0) * dt;
-            f.dive = G.clamp((f.dive || 0) + (near ? 1 : -1) * dt * 0.8, 0, 1);
+            const near = Math.abs(boy.x - f.x) < 100;
+            f.x0 += (near ? Math.sign(boy.x - f.x0) * 50 : 0) * dt;
+            f.dive = G.clamp((f.dive || 0) + (near ? 1 : -1) * dt * 1.2, 0, 1);
             f.x = f.x0 + Math.sin(f.t * 1.3 + f.ph) * 30;
             const home = fy - (f.y0 - 1) * T - T / 2;
             f.y = home + ((boy.y - 16) - home) * f.dive * 0.7 + Math.sin(f.t * 2.7 + f.ph) * 7;
@@ -587,8 +597,8 @@
             if (f.y > fy + 80) f.dead = true;
             // 小鬼：他靠近时会扑过来
             f.jcd = (f.jcd == null ? 0.6 + Math.random() : f.jcd) - dt;
-            if (f.k === 'g' && f.ground && f.jcd <= 0 && Math.abs(boy.x - f.x) < 60 && Math.abs(boy.y - f.y) < 40) {
-              f.jcd = 1.4 + Math.random() * 0.6;
+            if (f.k === 'g' && f.ground && f.jcd <= 0 && Math.abs(boy.x - f.x) < 80 && Math.abs(boy.y - f.y) < 40) {
+              f.jcd = 1 + Math.random() * 0.5;
               f.dir = Math.sign(boy.x - f.x) || 1;
               f.vy = -250;
               f.leap = 0.5;
@@ -596,7 +606,7 @@
             if (f.leap > 0) { f.leap -= dt; moveX(f, f.dir * 55 * dt, f.hw, f.h); }
             // 红小鬼：朝他扔火球
             if (f.k === 'r' && (f.cd -= dt) <= 0 && Math.abs(boy.x - f.x) < 130) {
-              f.cd = 1.7 + Math.random() * 0.5;
+              f.cd = 1.3 + Math.random() * 0.4;
               f.dir = Math.sign(boy.x - f.x) || 1;
               // 瞄准他现在站的位置扔（飞行约 0.85 秒）
               S.fire.push({ x: f.x, y: f.y - 12, vx: G.clamp((boy.x - f.x) / 0.85, -120, 120), vy: -110, g: 260, small: true });
@@ -637,7 +647,7 @@
             S.ft += dt;
             // 恶龙一直在右上方的空中盘旋，不会撞到他；他的弹弓会自动瞄准它
             // 恶龙飞在他的右前方，跟着他慢慢挪
-            if (S.phase === 'fight') S.dx += (G.clamp(boy.x + 72, 120, LW - 60) - S.dx) * Math.min(1, dt * 0.9);
+            if (S.phase === 'fight') S.dx += (G.clamp(boy.x + 72, 120, LW - 96) - S.dx) * Math.min(1, dt * 0.9);
             dr.x = S.dx + Math.sin(S.ft * 0.5) * 16;
             dr.y = Math.max(78, fy - 112 + Math.sin(S.ft * 1.3) * 8);
             dr.flip = false;
@@ -847,7 +857,7 @@
           if (x >= bx - 6 && x < bx + bw + 6 && y >= by - 6 && y < by + bh + 8) useSpecial();
           return;
         }
-        if (S.phase === 'lose' && S.pt > 1.2) { A.play('blip'); G.transition(() => G.Battle(floor)); return; }
+        if (S.phase === 'lose' && S.pt > 1.2) { A.play('blip'); G.transition(() => G.Battle(floor, hpIn)); return; }
         if (S.phase === 'win') return;   // 通关后停在结局画面，点了也不跳走
         const k = hitBtn(x, y);
         if (k) { S.hold[id] = k; if (k === 'J') S.jumpBuf = 0.12; }
