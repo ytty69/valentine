@@ -257,20 +257,21 @@
       chords: 'AFGEAFGE',
       drive: true,
     },
-    // mourn：隐藏结局他捧着花一个人走回家——很慢的 D 小调八音盒，悲伤舒缓
+    // mourn：隐藏结局他捧着花一个人走回家——A 小调（Am - F - C - G），柔和的长音旋律，没有鼓点
     mourn: {
-      bpm: 66,
+      bpm: 72,
       melody: [
-        [74, 4], [72, 2], [69, 2],
-        [70, 6], [69, 2],
-        [69, 2], [72, 2], [77, 4],
-        [76, 6], [72, 2],
-        [74, 3], [76, 1], [77, 2], [74, 2],
-        [70, 4], [74, 4],
-        [73, 4], [76, 2], [73, 2],
-        [74, 8],
+        [72, 2], [71, 2], [69, 4],
+        [69, 2], [72, 2], [77, 3], [76, 1],
+        [76, 4], [74, 2], [72, 2],
+        [71, 6], [67, 2],
+        [69, 2], [72, 2], [76, 4],
+        [77, 3], [76, 1], [74, 2], [72, 2],
+        [71, 4], [68, 2], [71, 2],
+        [69, 8],
       ],
-      chords: 'DbFCDbMD',
+      chords: 'AFCGAFEA',
+      soft: true,
     },
     // rush：她被恶龙抓走后一直到城堡前（家里、路上）——急促激昂的 A 小调（A - G - F - E 一路往下压，旋律往上冲）
     rush: {
@@ -322,6 +323,14 @@
 
   function playStep(i, t) {
     const bus = A.bgmBus, ch = tune.chords[i >> 3], L = tune.lead[i], ST = tune.step;
+    if (tune.soft) {
+      // 柔和：正弦波旋律 + 轻轻的分解和弦 + 长低音，没有鼓点和方波
+      if (i % 8 === 0) ARP[ch].forEach(m => tone({ t, type: 'sine', f: mf(m), dur: ST * 7.8, vol: 0.03, bus }));
+      if (L) { tone({ t, type: 'sine', f: mf(L[0]), dur: ST * L[1] * 0.95, vol: 0.16, bus }); tone({ t, type: 'triangle', f: mf(L[0]), dur: ST * L[1] * 0.6, vol: 0.05, bus }); }
+      if (i % 4 === 0) tone({ t, type: 'triangle', f: mf(BASS[ch][0]), dur: ST * 3.8, vol: 0.22, bus });
+      tone({ t, type: 'sine', f: mf(ARP[ch][[0, 1, 2, 1][i % 4]] + 12), dur: ST * 1.6, vol: 0.035, bus });
+      return;
+    }
     if (tune.drive) {
       // 长音铺底：每个和弦开头按住三个音
       if (tune.pad && i % 8 === 0) ARP[ch].forEach(m => tone({ t, type: 'sine', f: mf(m), dur: ST * 7.6, vol: 0.04, bus }));
