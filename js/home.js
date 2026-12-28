@@ -108,11 +108,11 @@
     '..kdlllldk.......kowok',
     '.kolllllookkkkkkkoowok',
     '.kooeooeookooooooooowk',
-    '.knnwoooookoooooooodok',
-    '.kwwwwwoookoooooooddk.',
-    '..kpwwwwkrrwooooooddk.',
-    '.kwwwkkkwwwwwwkkwwwk..',
-    '.kkkk...kkkkkkk.kkkk..',
+    '.knwwoooookoooooooodok',
+    '..kwwwwoookoooooooddk.',
+    '...kkkkkrrkwoooooddk..',
+    '.kwwwwkwwwwwwwkkwwwk..',
+    '.kkkkkkkkkkkkkk.kkkk..',
   ];
   let dogLieSpr = null;
   G.ART.dogLie = () => dogLieSpr || (dogLieSpr = G.makeSprite(DOG_LIE_ROWS, DOG_PAL));
