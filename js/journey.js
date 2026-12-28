@@ -112,7 +112,11 @@
         // 位置取整，人物和背景一起按整像素移动，不会一抖一抖
         let c = Math.round(S.car.x) - Math.round(d.W2 * 0.55);
         const endCam = WALK ? WALK_STOP + 9 - d.W2 : Math.round(HUG_X - d.W2 / 2);   // 到家后：门、雪人、花圃（和停好的车 / 他）都在画面里
-        if (S.endT >= 0 && WALK && S.walkCam != null) c = S.walkCam;   // 隐藏结局：镜头跟着他走（在 update 里慢慢移）
+        if (WALK) {
+          // 隐藏结局：镜头和他一起按整像素移动（不做缓动，人物和小狗就不会一前一后地晃）；左边能看到门，右边不超过椅子
+          const bx = S.endT >= 0 ? Math.round(walkerAt(S.t - S.endT).x) : Math.round(S.car.x);
+          return G.clamp(bx - Math.round(d.W2 * 0.55), 24, CHAIR_X + 24 - d.W2);
+        }
         else if (S.endT >= 0) c += (endCam - c) * G.ease.inOut(Math.min(1, (S.t - S.endT) / 1.2));
         return Math.round(G.clamp(c, 0, WORLD - d.W2));
       }
@@ -209,11 +213,7 @@
         if (e > 3 && !S.glowed) { S.glowed = true; A.play('sparkle'); }
         if (e > 3.2 && !S.saidPlant) { S.saidPlant = true; say('boy', TEXT.walk.plant, 2.8); }
         // 他走回屋、搬椅子出来的时候有脚步声
-        const w = walkerAt(e), d0 = dims();
-        // 镜头：他在门口时能看到门，坐下后他在画面偏右但不贴边
-        const tgt = G.clamp(Math.round((w.x ?? DOOR_X) - d0.W2 * 0.6), 24, CHAIR_X + 24 - d0.W2);
-        if (S.walkCam == null) S.walkCam = G.clamp(Math.round(S.car.x) - Math.round(d0.W2 * 0.55), 0, WORLD - d0.W2);
-        S.walkCam += (tgt - S.walkCam) * Math.min(1, dt * 1.5);
+        const w = walkerAt(e);
         if (w.walk && (S.boy.stepT -= dt) <= 0) { S.boy.stepT = 0.36; A.play('step'); }
         if (e > WT.chairDown && !S.chairDown) { S.chairDown = true; A.play('thud'); }
         if (e > 3 && Math.random() < dt * 3) S.hearts.push({ x: PLANT_X + G.rand(-3, 3), y: gy - 10, vx: G.rand(-4, 4), vy: G.rand(-14, -8), life: 2 });
@@ -266,7 +266,7 @@
     }
     // ---------- 隐藏结局的最后一段：e 是他走到花圃后过了几秒 ----------
     // 种花 → 走回屋里（小狗跟到门口，没进去，在门口打转）→ 2 秒后他搬着椅子出来 → 放在花圃右边 → 面对花圃坐下，小狗坐在他脚边
-    const DOOR_X = 44, CHAIR_X = 120, DOG_SAD_X = 108, DOG_SIT_X = 108;
+    const DOOR_X = 44, CHAIR_X = 120, DOG_SAD_X = 108, DOG_SIT_X = 111;
     const WT = { leave: 6.0, atDoor: 8.6, inside: 8.8, out: 10.8, carryTo: 13.6, chairDown: 13.9, sit: 14.3, end: 15.5 };
     const lerp = (a, b, k) => a + (b - a) * G.clamp(k, 0, 1);
     function walkerAt(e) {
@@ -283,14 +283,20 @@
       if (e < 0.6) return null;
       const hop = -Math.round(Math.abs(Math.sin(e * 12)) * 2);
       if (e < 2.4) return { x: lerp(DOOR_X, DOG_SAD_X, (e - 0.6) / 1.8), dy: hop, flip: true };            // 跑出来到他旁边
-      if (e < WT.leave + 0.3) return { x: DOG_SAD_X, dy: 0, flip: true };   // 在他旁边，低着头                                   // 低着头失落地站着
-      if (e < WT.atDoor + 0.3) return { x: lerp(DOG_SAD_X, DOOR_X + 9, (e - WT.leave - 0.3) / (WT.atDoor - WT.leave)), dy: hop, flip: false };   // 跟着他走到门口
-      if (e < WT.out + 0.2) {                                                                                 // 没进去，在门口打转
-        const a = (e - WT.atDoor - 0.3) * 4, s = Math.sin(a);
-        return { x: DOOR_X + 9 + Math.cos(a) * 5 - 5, dy: Math.round(s * 2) + hop, flip: s > 0 };
+      const bx = Math.round(walkerAt(e).x);
+      if (e < WT.leave) return { x: DOG_SAD_X, dy: 0, flip: true };                                         // 在他旁边，失落地待着
+      if (e < WT.atDoor) {                                                                                  // 他走过去后，跟在他身后 9 格（和他同步移动，不会晃）
+        const x = Math.min(DOG_SAD_X, bx + 9);
+        return { x, dy: x < DOG_SAD_X ? hop : 0, flip: false };
       }
-      if (e < WT.carryTo + 0.4) return { x: lerp(DOOR_X + 4, DOG_SIT_X, (e - WT.out - 0.2) / (WT.carryTo - WT.out + 0.2)), dy: hop, flip: true };   // 跟着他过去
-      return { x: DOG_SIT_X, dy: 0, flip: false, lie: e > WT.sit + 0.6 };                                    // 最后趴在他脚边
+      // 在门口打转（他进屋了）；他搬椅子出来走过去后，跟在他身后 12 格
+      const a = (e - WT.atDoor) * 4, s = Math.sin(a), pace = Math.round(DOOR_X + 9 + Math.cos(a) * 5 - 5);
+      if (e < WT.carryTo) {
+        if (e > WT.out && bx - 12 > pace) return { x: bx - 12, dy: hop, flip: true };
+        return { x: pace, dy: Math.round(s * 2) + hop, flip: s > 0 };
+      }
+      if (e < WT.carryTo + 0.5) return { x: Math.round(lerp(CHAIR_X + 6 - 12, DOG_SIT_X, (e - WT.carryTo) / 0.5)), dy: hop, flip: false };
+      return { x: DOG_SIT_X, dy: 0, flip: false, lie: e > WT.sit + 0.6 };                                   // 最后趴在花和他中间
     }
     // 椅子和坐姿都用图片（坐姿图里已经带着椅子）；图的脚底在第 41 行，椅子在图里居中
     const imgOk = i => i && i.complete && i.naturalWidth;
