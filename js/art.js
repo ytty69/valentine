@@ -532,8 +532,56 @@
   // 爪子在恶龙图里的位置（抓着她的地方）
   const CLAW = [20, 38];
 
+  // 樱花树（按高度缓存；pot=false 时直接种在地上）：一簇簇圆形的花团叠成圆顶，每团左上亮、右下暗，团与团之间有暗色分界
+  const treeCache = {};
+  function blossomTree(h, pot = true) {
+    const key = h + (pot ? 'p' : 'g');
+    if (treeCache[key]) return treeCache[key];
+    const w = 48, c = G.makeCanvas(w, h), x = c.getContext('2d'), R = (a, b, ww, hh, col) => G.rect(a, b, ww, hh, col, x);
+    const cx = w >> 1, potH = pot ? 13 : 0, py = h - potH;
+    // 花盆：奶白色，盆沿 + 粉色小爱心（下半截会被礼物挡住，爱心放上面）
+    if (pot) {
+    R(cx - 10, py, 20, 3, '#5a3d2b'); R(cx - 9, py, 18, 2, '#fff6e6');
+    for (let j = 3; j < potH; j++) {
+      const hw = 8 - Math.floor((j - 3) / 4);
+      R(cx - hw - 1, py + j, hw * 2 + 2, 1, '#5a3d2b');
+      R(cx - hw, py + j, hw * 2, 1, '#f3e6c8');
+      R(cx + hw - 2, py + j, 2, 1, '#e0ccae');
+    }
+    R(cx - 3, py + 4, 2, 1, '#ff6f91'); R(cx + 1, py + 4, 2, 1, '#ff6f91'); R(cx - 3, py + 5, 6, 1, '#ff6f91'); R(cx - 2, py + 6, 4, 1, '#ff6f91'); R(cx - 1, py + 7, 2, 1, '#ff6f91');
+    }
+    // 花团的位置（像素）：上 2 团、中 3 团、下 4 团，下面的画在前面
+    const r = 8, top = Math.max(r, py - (pot ? 8 : 12) - r - 18 - 4);
+    const blobs = [[cx, top + 9, 13],
+      [cx - 8, top, r], [cx + 8, top, r],
+      [cx - 15, top + 9, r], [cx, top + 8, r + 1], [cx + 15, top + 9, r],
+      [cx - 18, top + 18, 7], [cx - 6, top + 19, r], [cx + 6, top + 19, r], [cx + 18, top + 18, 7]];
+    // 树干：从花冠里伸出来插进盆里
+    R(cx - 2, top + 18, 4, py - top - 18, '#5a3d2b'); R(cx - 1, top + 18, 2, py - top - 18, '#8a5a3c'); R(cx - 1, top + 18, 1, py - top - 18, '#a87650');
+    const owner = (i, j) => { for (let b = blobs.length - 1; b >= 0; b--) { const [bx, by, br] = blobs[b]; if ((i + 0.5 - bx) ** 2 + (j + 0.5 - by) ** 2 <= br * br) return b; } return -1; };
+    const PAL = ['#7a2244', '#c9487a', '#ec79a2', '#ffa9c4', '#ffe0ea'];
+    for (let j = 0; j < py; j++) for (let i = 0; i < w; i++) {
+      const b = owner(i, j);
+      if (b < 0) continue;
+      if (owner(i - 1, j) < 0 || owner(i + 1, j) < 0 || owner(i, j - 1) < 0 || owner(i, j + 1) < 0) { R(i, j, 1, 1, PAL[0]); continue; }
+      const [bx, by, br] = blobs[b], t = ((i + 0.5 - bx) * 0.8 + (j + 0.5 - by)) / br;   // 左上为负、右下为正
+      const seam = owner(i, j - 1) > b || owner(i - 1, j) > b || owner(i + 1, j) > b;
+      let k = b === 0 ? 1 : t > 0.45 ? 1 : t > -0.35 ? 2 : 3;
+      if (!seam && b && t < -0.7 && (i + 2 * j) % 4 === 0) k = 4;
+      if (seam) k = 0;
+      R(i, j, 1, 1, PAL[k]);
+    }
+    // 零星几朵白色小花
+    for (const [dx, dy] of [[-9, 2], [7, -3], [14, 8], [-2, 11], [-16, 13], [5, 18], [-7, 20]]) {
+      const i = cx + dx, j = top + dy;
+      if (owner(i, j) < 1) continue;
+      R(i, j - 1, 1, 1, '#ffffff'); R(i - 1, j, 3, 1, '#ffffff'); R(i, j + 1, 1, 1, '#ffffff'); R(i, j, 1, 1, '#ffd23f');
+    }
+    return (treeCache[key] = c);
+  }
+
   G.ART = {
-    sprites, ready, drawHero, whiteOf, fancyTree, drawTree, treeH, drawHouse, tinyHeart, drawRose, inHeart, bush, bushSpots,
+    sprites, ready, drawHero, whiteOf, fancyTree, drawTree, blossomTree, treeH, drawHouse, tinyHeart, drawRose, inHeart, bush, bushSpots,
     fade, logo, outlined, dragon, wingFrame, CLAW, DRAGON_W, DRAGON_H, ROSES, BULBS, WIN,
   };
 })();

@@ -54,7 +54,8 @@
     const S = { phase: 'start', t: 0, pt: 0, parts: [], floats: [], hops: {}, bubbles: {}, leaving: 0, gone: false, ei: 0 };
     const clouds = [[10, 14, 14], [50, 26, 10], [78, 10, 12]];
     const flowers = Array.from({ length: 40 }, (_, i) => [(i * 37) % 200, (i * 13) % 30, ['#ff4d6d', '#ffffff', '#ffd23f', '#ff8fb3', '#b388ff'][i % 5]]);
-    const bushes = [[14, ART.bush(20, 13, 6)], [70, ART.bush(22, 14, 7)], [104, ART.bush(16, 11, 5)]];
+    // 花园两边的樱花树：[x, 高度]
+    const trees = [[8, 40], [-10, 46]];   // 负数表示离右边的距离
     let wb = null, sky = null, skyKey = '';
 
     const dims = () => { const H2 = Math.ceil(G.H / 2); return { W2: G.W / 2, H2, gy: Math.round(H2 * 0.74) }; };
@@ -154,14 +155,23 @@
         G.rect(i, gy - h, 2, h, '#7cc46a');
         G.rect(i, gy - h, 2, 1, '#a8e08a');
       }
-      // 白色小栅栏 + 玫瑰丛
+      // 白色小栅栏 + 樱花树
       for (let x = 0; x < W2; x += 4) {
         G.rect(x, gy - 9, 2, 9, '#ffffff');
         G.rect(x + 1, gy - 9, 1, 9, '#e0cce6');
       }
       G.rect(0, gy - 7, W2, 1, '#ffffff');
       G.rect(0, gy - 4, W2, 1, '#ffffff');
-      for (const [bx, img] of bushes) if (bx < W2 + 10) G.draw(img, bx - img.width / 2, gy - img.height);
+      for (const [tx, th] of trees) {
+        const img = ART.blossomTree(th, false), x = tx < 0 ? W2 + tx : tx;
+        G.draw(img, x - (img.width >> 1), gy + 1 - th);
+      }
+      // 飘落的樱花瓣（天黑前）
+      if (dk < 0.5) for (let k = 0; k < 8; k++) {
+        const p = (G.t * 0.12 + k / 8) % 1, tx = k % 2 ? W2 - 10 : 8;
+        const px = Math.round(tx - 14 + ((k * 11) % 28) + p * 14 + Math.sin((p * 5 + k) * 2) * 3), py = gy - 34 + Math.round(p * 40);
+        if (py < gy + 6) G.rect(px, py, (k % 2) + 1, 1, k % 3 ? '#ffadc6' : '#ffe0ea');
+      }
       // 草地 + 小花
       G.rect(0, gy, W2, H2 - gy, '#6abf5a');
       G.rect(0, gy, W2, 1, '#8fdc6f');
