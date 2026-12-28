@@ -3,6 +3,6 @@ const Q = location.search;
 if (/[?&](road|battle)/.test(Q)) {
   const g = G.GAME;
   ['slingshot', 'marbles', 'pan', 'cape'].forEach(id => g.gear.add(id));
-  Object.assign(g, { weapon: /battle/.test(Q) ? 3 : 1, atk: 2, hpBonus: /battle/.test(Q) ? 3 : 2, special: /battle/.test(Q) });
+  Object.assign(g, { weapon: /battle/.test(Q) ? 3 : 1, atk: 20, hpBonus: /battle/.test(Q) ? 30 : 20, special: /battle/.test(Q) });
 }
 G.start(/[?&]battle/.test(Q) ? G.Battle() : /[?&]road/.test(Q) ? G.Journey() : /[?&]skip/.test(Q) ? G.Home() : G.Intro());

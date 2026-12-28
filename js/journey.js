@@ -11,7 +11,7 @@
     weaponUp: ['', '', '【武器升级】弹弓 Lv{lv}\n羽毛弹：射得更快了', '【武器升级】弹弓 Lv{lv}\n爱心三连发：一次射三发'],
     feather: '树桩上插着一根发光的羽毛！',
     chest: '沙子里埋着一个宝箱！',
-    mushroom: '发现一个香喷喷的大蘑菇\n吃掉！\n【体力】生命 +1',
+    mushroom: '发现一个香喷喷的大蘑菇\n吃掉！\n【体力】生命 +10',
     sign: '路牌：\n← 我们的家\n→ 恶龙城堡（先穿过沙漠）',
     cactus: '好扎！！',
     horns: '沙子里有个东西在闪…\n是一个小恶魔发箍！\n好像藏着神秘的力量\n【特殊道具】打恶龙时也许用得上',
@@ -112,7 +112,7 @@
     // r: 点击区域（相对 gy），stand: 他走到哪里；up: 会提升装备的东西（头上闪金色星光）
     const ITEMS = [
       { id: 'feather', x: 170, r: [-8, -16, 16, 16], up: true, act() { D.open(TEXT.feather + '\n' + weaponUp()); } },
-      { id: 'mushroom', x: 252, r: [-7, -12, 14, 12], up: true, act() { GAME.hpBonus += 1; A.play('gear'); hop('boy', 0.4, 8); say('boy', '生命 ♥' + G.maxHp() + '！'); D.open(TEXT.mushroom); } },
+      { id: 'mushroom', x: 252, r: [-7, -12, 14, 12], up: true, act() { GAME.hpBonus += 10; A.play('gear'); hop('boy', 0.4, 8); say('boy', '生命 ' + G.maxHp() + '！'); D.open(TEXT.mushroom); } },
       { id: 'sign', x: 318, r: [-7, -20, 14, 20], act() { A.play('blip'); D.open(TEXT.sign); } },
       { id: 'chest', x: 420, r: [-9, -10, 18, 10], up: true, act() { G.flash = 0.3; D.open(TEXT.chest + '\n' + weaponUp()); } },
       { id: 'cactus', x: 452, r: [-6, -18, 12, 18], once: false, act() { S.ouch = S.t; A.play('hurt'); hop('boy', 0.3, 8); say('boy', TEXT.cactus, 1.2); } },

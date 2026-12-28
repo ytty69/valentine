@@ -19,7 +19,7 @@
     lose: '被恶龙打倒了…',
     retry: '点击再试一次',
   };
-  const DRAGON_HP = 220;
+  const DRAGON_HP = 2200;
   // 武器等级 → [射击间隔秒, 是否三连发]
   const WEAPON = [[0.5, false], [0.42, false], [0.27, false], [0.27, true]];
   const SKY = ['#1a0a2e', '#2a1042', '#3e1858', '#5a2266'];
@@ -103,7 +103,7 @@
     }
     function hurtBoy() {
       if (boy.inv > 0 || S.phase !== 'fight') return;
-      boy.hp--;
+      boy.hp -= 10;
       boy.inv = 1.2;
       A.play('hurt');
       G.shake = 4;

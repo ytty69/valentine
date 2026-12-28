@@ -123,8 +123,9 @@
     return true;
   }
 
-  // 战斗 / 旅途共用：一排小爱心表示生命
-  function hearts(x, y, n, max) {
+  // 战斗 / 旅途共用：一排小爱心表示生命（传入生命值，每 10 点一颗心）
+  function hearts(x, y, hp, maxHp) {
+    const n = Math.ceil(hp / 10), max = Math.ceil(maxHp / 10);
     for (let i = 0; i < max; i++) {
       if (i < n) G.draw(G.SPR.heartS, x + i * 7, y);
       else { G.rect(x + i * 7, y + 1, 5, 3, '#3a2a4a'); G.rect(x + i * 7 + 1, y + 4, 3, 1, '#3a2a4a'); }

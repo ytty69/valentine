@@ -12,13 +12,13 @@
       gear: new Set(),   // 家里找到的装备 id
       road: new Set(),   // 路上已经互动过的东西 id
       weapon: 0,         // 弹弓等级：0 没有 / 1 弹弓 / 2 羽毛弹 / 3 三连发
-      atk: 1,            // 每发伤害
+      atk: 10,            // 每发伤害
       hpBonus: 0,        // 额外生命
       special: false,    // 是否捡到了特殊道具（小恶魔发箍）
     };
   };
   G.resetGame();
-  G.maxHp = () => 3 + G.GAME.hpBonus;
+  G.maxHp = () => 30 + G.GAME.hpBonus;   // 每 10 点 = 一颗心
   G.WEAPON_NAMES = ['', '弹弓', '羽毛弹', '爱心三连发'];
 
   // ================= 角色图 =================

@@ -9,16 +9,16 @@
     notReady: '没有装备出门太危险了\n准备好再出门吧',
     allFound: '装备齐全！\n准备出发吧！',
     leave: '出发！去把她救回来！',
-    topiary: '她亲手摆的爱心花架…\n等着我，我一定把你救回来！',
+    topiary: '今天是情人节的…\n等着我，\n我一定把你救回来！',
     dog: '汪汪！\n（小狗也很担心她）',
     sofa: '平时她最喜欢\n窝在这里看电视…',
   };
   // 家里的装备：id、名字、在哪找到的那句话、效果（gear 记在 G.GAME 里，出门打恶龙时生效）
   const GEAR = [
     { id: 'slingshot', name: '弹弓', text: '柜子里翻出一把弹弓！\n【武器】弹弓 Lv1\n可以远程攻击了', apply: g => { g.weapon = Math.max(g.weapon, 1); } },
-    { id: 'marbles', name: '弹珠', text: '床底下找到一袋玻璃弹珠！\n【弹药】攻击力 +1', apply: g => { g.atk += 1; } },
-    { id: 'pan', name: '平底锅', text: '拿上平底锅当盾牌！\n【防具】生命 +1', apply: g => { g.hpBonus += 1; } },
-    { id: 'cape', name: '披风', text: '衣柜里有一件红色披风！\n【防具】生命 +1', apply: g => { g.hpBonus += 1; } },
+    { id: 'marbles', name: '弹珠', text: '床底下找到一袋玻璃弹珠！\n【弹药】攻击力 +10', apply: g => { g.atk += 10; } },
+    { id: 'pan', name: '平底锅', text: '拿上平底锅当盾牌！\n【防具】生命 +10', apply: g => { g.hpBonus += 10; } },
+    { id: 'cape', name: '披风', text: '衣柜里有一件红色披风！\n【防具】生命 +10', apply: g => { g.hpBonus += 10; } },
   ];
   // 装备的小图标（顶栏下面的装备栏、拿到时头上冒出来的都用它）
   const ICON_ROWS = {
@@ -111,6 +111,51 @@
   const WREATH = () => wreathSpr || (wreathSpr = G.makeSprite(WREATH_ROWS, { g: '#2f8a55', r: '#e23b4b', w: '#ffffff' }));
   const HINT = () => hintSpr || (hintSpr = G.makeSprite(HINT_ROWS, { k: '#8e2242', p: '#ff8fb3', w: '#ffffff' }));
 
+
+  // 樱花盆栽（按高度缓存）：一簇簇圆形的花团叠成圆顶，每团左上亮、右下暗，团与团之间有暗色分界
+  const treeCache = {};
+  function blossomTree(h) {
+    if (treeCache[h]) return treeCache[h];
+    const w = 48, c = G.makeCanvas(w, h), x = c.getContext('2d'), R = (a, b, ww, hh, col) => G.rect(a, b, ww, hh, col, x);
+    const cx = w >> 1, potH = 13, py = h - potH;
+    // 花盆：奶白色，盆沿 + 粉色小爱心（下半截会被礼物挡住，爱心放上面）
+    R(cx - 10, py, 20, 3, '#5a3d2b'); R(cx - 9, py, 18, 2, '#fff6e6');
+    for (let j = 3; j < potH; j++) {
+      const hw = 8 - Math.floor((j - 3) / 4);
+      R(cx - hw - 1, py + j, hw * 2 + 2, 1, '#5a3d2b');
+      R(cx - hw, py + j, hw * 2, 1, '#f3e6c8');
+      R(cx + hw - 2, py + j, 2, 1, '#e0ccae');
+    }
+    R(cx - 3, py + 4, 2, 1, '#ff6f91'); R(cx + 1, py + 4, 2, 1, '#ff6f91'); R(cx - 3, py + 5, 6, 1, '#ff6f91'); R(cx - 2, py + 6, 4, 1, '#ff6f91'); R(cx - 1, py + 7, 2, 1, '#ff6f91');
+    // 花团的位置（像素）：上 2 团、中 3 团、下 4 团，下面的画在前面
+    const r = 8, top = Math.max(r, py - 8 - r - 18 - 4);
+    const blobs = [[cx, top + 9, 13],
+      [cx - 8, top, r], [cx + 8, top, r],
+      [cx - 15, top + 9, r], [cx, top + 8, r + 1], [cx + 15, top + 9, r],
+      [cx - 18, top + 18, 7], [cx - 6, top + 19, r], [cx + 6, top + 19, r], [cx + 18, top + 18, 7]];
+    // 树干：从花冠里伸出来插进盆里
+    R(cx - 2, top + 18, 4, py - top - 18, '#5a3d2b'); R(cx - 1, top + 18, 2, py - top - 18, '#8a5a3c'); R(cx - 1, top + 18, 1, py - top - 18, '#a87650');
+    const owner = (i, j) => { for (let b = blobs.length - 1; b >= 0; b--) { const [bx, by, br] = blobs[b]; if ((i + 0.5 - bx) ** 2 + (j + 0.5 - by) ** 2 <= br * br) return b; } return -1; };
+    const PAL = ['#7a2244', '#c9487a', '#ec79a2', '#ffa9c4', '#ffe0ea'];
+    for (let j = 0; j < py; j++) for (let i = 0; i < w; i++) {
+      const b = owner(i, j);
+      if (b < 0) continue;
+      if (owner(i - 1, j) < 0 || owner(i + 1, j) < 0 || owner(i, j - 1) < 0 || owner(i, j + 1) < 0) { R(i, j, 1, 1, PAL[0]); continue; }
+      const [bx, by, br] = blobs[b], t = ((i + 0.5 - bx) * 0.8 + (j + 0.5 - by)) / br;   // 左上为负、右下为正
+      const seam = owner(i, j - 1) > b || owner(i - 1, j) > b || owner(i + 1, j) > b;
+      let k = b === 0 ? 1 : t > 0.45 ? 1 : t > -0.35 ? 2 : 3;
+      if (!seam && b && t < -0.7 && (i + 2 * j) % 4 === 0) k = 4;
+      if (seam) k = 0;
+      R(i, j, 1, 1, PAL[k]);
+    }
+    // 零星几朵白色小花
+    for (const [dx, dy] of [[-9, 2], [7, -3], [14, 8], [-2, 11], [-16, 13], [5, 18], [-7, 20]]) {
+      const i = cx + dx, j = top + dy;
+      if (owner(i, j) < 1) continue;
+      R(i, j - 1, 1, 1, '#ffffff'); R(i - 1, j, 3, 1, '#ffffff'); R(i, j + 1, 1, 1, '#ffffff'); R(i, j, 1, 1, '#ffd23f');
+    }
+    return (treeCache[h] = c);
+  }
 
   G.Home = function () {
     const A = G.audio, ART = G.ART, P = ART.sprites(), UI = G.UI, GAME = G.GAME;
@@ -303,17 +348,15 @@
         G.rect(qx + dx, qy + 8, 10, 6, '#8a5a3c');
         G.rect(qx + dx + 1, qy + 9, 8, 4, '#b07a4c');
       }
-      G.rect(qx + 10, qy + 10, 1, 2, '#ffd23f');
+      if (S.gear.has('slingshot')) {
+        // 弹弓藏在柜子左边的门里，拿走后门开着、里面空了
+        G.rect(qx + 2, qy + 8, 10, 6, '#2a1a14');
+        G.rect(qx + 3, qy + 12, 8, 1, '#5a3d2b');
+        G.rect(qx - 3, qy + 7, 4, 8, '#5a3d2b');
+        G.rect(qx - 2, qy + 8, 2, 6, '#b07a4c');
+      } else G.rect(qx + 10, qy + 10, 1, 2, '#ffd23f');
       G.rect(qx + 14, qy + 10, 1, 2, '#ffd23f');
       BOTTLES.forEach(([dx, w, h, c, cap], i) => {
-        if (i === 0) {   // 第一个位置放着弹弓，拿走后就空了
-          if (!S.gear.has('slingshot')) {
-            G.rect(qx + dx - 1, qy - 7, 1, 3, '#8a5a3c'); G.rect(qx + dx + 3, qy - 7, 1, 3, '#8a5a3c');
-            G.rect(qx + dx, qy - 5, 3, 1, '#8a5a3c'); G.rect(qx + dx + 1, qy - 4, 1, 3, '#8a5a3c');
-            G.rect(qx + dx, qy - 7, 3, 1, '#ff4d6d');
-          }
-          return;
-        }
         G.rect(qx + dx, qy - 1 - h, w, h, c);
         G.rect(qx + dx, qy - 1 - h, 1, h, '#ffffff66');
         G.rect(qx + dx + (w > 2 ? 1 : 0), qy - 2 - h, w > 2 ? w - 2 : 1, 1, cap);
@@ -367,9 +410,14 @@
           G.rect(X(TREE_X + 4) - hw + 3, y, hw * 2 - 6, 1, '#e0607e');
         }
       }
-      // 爱心花架（花架下的礼物画在人物前面，见 drawGifts）
-      const tr = ART.fancyTree(Math.min(ART.treeH(gy), gy - ceil - 14));
-      ART.drawTree(tr, X(TREE_X), gy, { orn: 99, tinsel: 1, lightsT: 99, star: true });
+      // 粉色樱花盆栽 + 飘落的花瓣（树下的礼物画在人物前面，见 drawGifts）
+      const th = Math.min(58, gy - ceil - 6), bt = blossomTree(th);
+      G.draw(bt, X(TREE_X) - (bt.width >> 1), gy + 1 - th);
+      for (let i = 0; i < 6; i++) {
+        const p = (G.t * 0.18 + i / 6) % 1, px = X(TREE_X) - 20 + ((i * 13) % 40) + Math.round(Math.sin((p * 6 + i) * 2) * 3);
+        const py = gy - th + 14 + Math.round(p * (th - 14));
+        if (py < gy) G.rect(px, py, (i % 2) + 1, 1, i % 3 ? '#ffadc6' : '#ffe0ea');
+      }
       // 壁炉
       const fx = X(198);
       G.rect(fx, gy - 20, 28, 20, '#8a80a8');
