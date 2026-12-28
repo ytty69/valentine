@@ -62,12 +62,13 @@
       '########   ########     ########   ############     ############',
     ],
   ];
+  // 顶楼比一屏宽，镜头跟着他走
   const BOSS_ROWS = [
-    '            ',
-    '  ==   ==   ',
-    '            ',
-    '            ',
-    '############',
+    '                    ',
+    '   ==     ==    ==  ',
+    '                    ',
+    '                    ',
+    '####################',
   ];
   // 每层的配色：墙、砖缝、石块、石块顶、石块暗面
   const PAL = [
@@ -144,7 +145,7 @@
     S.lastF = F();
     for (const f of foes) f.y = F() - (f.y0 - 1) * T - (f.k === 'b' ? T / 2 : 0);
     const cageX = () => LW - 18;
-    if (BOSS) { dr.x = LW - 70; dr.y = F() - 70; girl.x = cageX(); girl.y = F(); }
+    if (BOSS) { boy.x = LW - G.W + 30; S.cam = LW - G.W; S.dx = LW - 64; dr.x = S.dx; dr.y = F() - 70; girl.x = cageX(); girl.y = F(); }
 
     let wb = null, sky = null, skyKey = '';
     const part = o => S.parts.push(Object.assign({ vx: 0, vy: 0, g: 0, s: 2 }, o));
@@ -247,7 +248,7 @@
         // 召唤两只小鬼
         A.play('roar');
         float(TEXT.summon, G.W / 2, 64, '#c08ad8');
-        for (const x of [LW * 0.3, LW * 0.5]) {
+        for (const x of [S.cam + G.W * 0.25, S.cam + G.W * 0.55]) {
           const f = Object.assign({ k: 'g', x, y: fy - 60, x0: x, vx: 0, vy: 0, dir: -1, active: true, dead: false, cd: 2, ph: 0, hit: 0 }, FOES.g);
           foes.push(f);
           poof(x - S.cam, fy - 66);
@@ -257,8 +258,9 @@
       }
       if (kind === 1) {
         // 火雨：先在地上标出落点（一闪一闪），过一会儿火球从天上砸下来——看到标记就躲开
-        const xs = [G.clamp(boy.x, 12, LW - 12)], n = angry ? 4 : 3;
-        for (let tries = 0; xs.length < n && tries < 40; tries++) { const x = G.rand(12, LW - 12); if (xs.every(o => Math.abs(o - x) > 28)) xs.push(x); }
+        const x0 = Math.max(12, S.cam + 8), x1 = Math.min(LW - 12, S.cam + G.W - 8);
+        const xs = [G.clamp(boy.x, x0, x1)], n = angry ? 4 : 3;
+        for (let tries = 0; xs.length < n && tries < 40; tries++) { const x = G.rand(x0, x1); if (xs.every(o => Math.abs(o - x) > 28)) xs.push(x); }
         for (const x of xs) S.marks.push({ x, t: 0.9 });
         A.play('rumble');
         dr.cd = angry ? 2 : 2.4;
@@ -549,7 +551,11 @@
 
         // ---- 镜头 ----
         S.cam = G.clamp(boy.x - G.W * 0.4, 0, Math.max(0, LW - G.W));
-        if (BOSS) S.cam = Math.max(0, (LW - G.W) / 2);
+        if (BOSS) {
+          // 战斗时跟着他；开场和结局停在最右边（恶龙和笼子那边）
+          const tgt = ['fight', 'prompt'].includes(S.phase) ? G.clamp(boy.x - G.W * 0.35, 0, LW - G.W) : LW - G.W;
+          S.cam += (tgt - S.cam) * Math.min(1, dt * 4);
+        }
 
         // ---- 小怪 ----
         const live = controls();
@@ -630,7 +636,9 @@
           if (S.phase === 'fight' || S.phase === 'bossIntro' || S.phase === 'title') {
             S.ft += dt;
             // 恶龙一直在右上方的空中盘旋，不会撞到他；他的弹弓会自动瞄准它
-            dr.x = LW - 64 + Math.sin(S.ft * 0.5) * 24;
+            // 恶龙飞在他的右前方，跟着他慢慢挪
+            if (S.phase === 'fight') S.dx += (G.clamp(boy.x + 72, 120, LW - 60) - S.dx) * Math.min(1, dt * 0.9);
+            dr.x = S.dx + Math.sin(S.ft * 0.5) * 16;
             dr.y = Math.max(78, fy - 112 + Math.sin(S.ft * 1.3) * 8);
             dr.flip = false;
           }
