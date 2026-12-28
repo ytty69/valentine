@@ -54,23 +54,23 @@
   const LEVELS = [
     [
       '                  h                                   ',
-      '                 ===            ====    b     b       ',
-      '      b                     b                         ',
-      '        g         r   g        g  g  #   r    g  g  D ',
+      '                 ===  b         ====    b     b       ',
+      '      b                     b             b           ',
+      '        g         r   g   r    g  g  #   r    g  g  D ',
       '############  #############   #############  #########',
     ],
     [
-      '                        b  h                b               ',
+      '            b           b  h                b               ',
       '        b                 ===           ===    b            ',
-      '                   ===           b                          ',
-      '     g        g r       ##  r g  g     g  g #  r     g g D  ',
+      '                   ===           b                  b       ',
+      '     g        g r       ##  r g  gr    g  g #  r     g g D  ',
       '##########  ######     #############  ############  ########',
     ],
     [
-      '                          b           h                         ',
-      '            b                        ===             b          ',
-      '                    ===                         ===             ',
-      '     r        g  #       ##  r          g   r          g  ##r D ',
+      '                          b           h           b             ',
+      '            b                 b      ===             b          ',
+      '        b           ===                         ===             ',
+      '     r g     rg  #       ##  r g      r g   r          g r##r D ',
       '########   ########     ########   ############     ############',
     ],
   ];
@@ -111,7 +111,7 @@
     addEventListener('keyup', e => { KEYS[e.key] = false; });
   }
 
-  G.Battle = function (floor = 0, hp) {
+  G.Battle = function (floor = 0, hp, opt = {}) {
     const A = G.audio, ART = G.ART, P = ART.sprites(), UI = G.UI, GAME = G.GAME;
     const BOSS = floor >= 3, rows = BOSS ? BOSS_ROWS : LEVELS[floor], NR = rows.length;
     const COLS = Math.max(...rows.map(r => r.length)), LW = COLS * T, pal = PAL[Math.min(floor, 3)];
@@ -978,6 +978,15 @@
       _state: S,
       _dbg: { solidAt, foes, F },   // 自动测试用
     };
+    // 调试：直接从通关后的「找宝箱」开始
+    if (BOSS && opt.explore) {
+      dr.gone = true; dr.hp = 0; S.cage = false;
+      girl.mode = 'free'; girl.x = LW - 110; girl.y = F();
+      boy.x = LW - 134; boy.y = F();
+      S.cam = LW - G.W;
+      A.startBgm('love');
+      startExplore();
+    }
     return scene;
   };
 })();
