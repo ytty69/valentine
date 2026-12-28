@@ -45,7 +45,6 @@
     angelHi: '又来送死吗？',
     fireBlocked: '什么？！\n我的火焰没用了？！',
     angelFlush: '可恶的护罩！',
-    angelSummon: '火不行就上小鬼！',
     impBlocked: '连小鬼也没用？！',
     farewell: '老公，要好好的哦',
     cry: '老婆……',
@@ -277,7 +276,7 @@
         // 召唤两只小鬼
         A.play('roar');
         float(TEXT.summon, G.W / 2, 64, '#c08ad8');
-        if (ANGEL && !S.saidSummon) { S.saidSummon = true; S.summonT = S.t; say(TEXT.angelSummon, 'dragon', 1.6); }
+        S.summonT = S.t;   // 刚召唤完先别说「连小鬼也没用」，留两秒
         for (const x of [S.cam + G.W * 0.25, S.cam + G.W * 0.55]) {
           const f = Object.assign({ k: 'g', x, y: fy - 60, x0: x, vx: 0, vy: 0, dir: -1, active: true, dead: false, cd: 2, ph: 0, hit: 0 }, FOES.g);
           foes.push(f);
