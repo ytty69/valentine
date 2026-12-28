@@ -21,6 +21,15 @@
       ['恶龙', '#7a2a8a', '想救她？\n闯过我的城堡再说！'],
       ['我', '#4a78c8', '老婆，我这就来救你！'],
     ],
+    // 通关后开着保时捷原路回家
+    drive: {
+      start: '开着保时捷回家喽~',
+      regions: ['~ 雾散啦 ~', '~ 炎热沙漠 ~'],
+      home: '~ 到家啦 ~',
+      boy: '坐稳啦！',
+      girl: '老公开慢点~',
+      end: '~ 情人节快乐 ♥ ~',
+    },
   };
 
   // ================= 布局（世界坐标，半分辨率像素） =================
@@ -72,12 +81,15 @@
     return c;
   }
 
-  G.Journey = function () {
+  G.Journey = function (opt = {}) {
+    const DRIVE = !!opt.drive;   // 通关后开车回家（自动开，没有操作）
+    const CAR_STOP = 70;         // 车停在家门口右边
     const A = G.audio, ART = G.ART, P = ART.sprites(), UI = G.UI, GAME = G.GAME;
     const S = {
       t: 0, parts: [], floats: [], hops: {}, bubbles: {}, timers: [],
       boy: { x: 44, flip: false, target: null, pending: null, walking: false, stepT: 0 },
       hold: {}, region: -1, regionT: -9, cut: 0, cutDone: false, leaving: false, ouch: -99,
+      car: { x: CASTLE_X - 26, moving: true }, endT: -1, hearts: [], heartT: 0,
     };
     const D = UI.dialogBox();
     const pines = {}, cacti = {};
@@ -85,7 +97,15 @@
     for (const [, h] of CACTI) cacti[h] = cactus(h);
     let wb = null;
     const dims = () => { const H2 = Math.ceil(G.H / 2); return { W2: G.W / 2, H2, gy: Math.round(H2 * 0.72) }; };
-    const camOf = d => G.clamp(S.cut ? WORLD - d.W2 : Math.round(S.boy.x) - Math.round(d.W2 / 3), 0, WORLD - d.W2);
+    const camOf = d => {
+      if (DRIVE) {
+        // 车开在屏幕偏右，前面（左边）的路看得见；到家后镜头移到房子
+        let c = S.car.x - d.W2 * 0.55;
+        if (S.endT >= 0) c += (0 - c) * G.ease.inOut(Math.min(1, (S.t - S.endT) / 1.2));
+        return Math.round(G.clamp(c, 0, WORLD - d.W2));
+      }
+      return G.clamp(S.cut ? WORLD - d.W2 : Math.round(S.boy.x) - Math.round(d.W2 / 3), 0, WORLD - d.W2);
+    };
 
     const part = o => S.parts.push(Object.assign({ vx: 0, vy: 0, g: 0, s: 1 }, o));
     const later = (sec, fn) => S.timers.push({ at: S.t + sec, fn });
@@ -140,10 +160,73 @@
       });
     }
 
-    later(0.5, () => D.open(TEXT.start));
+    if (DRIVE) {
+      A.startBgm('love');
+      S.region = 2; S.regionT = 0.3;
+      later(2.4, () => say('boy', TEXT.drive.boy));
+      later(6, () => say('girl', TEXT.drive.girl));
+    } else later(0.5, () => D.open(TEXT.start));
+
+    // ---------- 开车回家 ----------
+    function driveUpdate(dt) {
+      const c = S.car, gy = dims().gy;
+      if (S.endT < 0) {
+        const dist = c.x - CAR_STOP, v = dist > 50 ? 48 : Math.max(5, dist * 0.95);
+        c.x = Math.max(CAR_STOP, c.x - v * dt);
+        // 车尾飘出小爱心
+        if ((S.heartT -= dt) <= 0) { S.heartT = 0.2; S.hearts.push({ x: c.x + 32, y: gy - 8, vx: G.rand(6, 16), vy: G.rand(-14, -6), life: 1.2 }); }
+        const r = c.x < FOREST ? -1 : c.x < DESERT ? 0 : c.x < CASTLE ? 1 : 2;
+        if (r !== S.region) { S.region = r; S.regionT = S.t; }
+        if (c.x <= CAR_STOP + 0.01) { S.endT = S.t; c.moving = false; A.play('coin'); }
+      } else {
+        const e = S.t - S.endT;
+        if (e > 0.3 && !S.jumped) { S.jumped = true; A.play('jump'); }
+        if (e > 1.2 && !S.hugged) { S.hugged = true; A.play('love'); }
+        if (e > 1.2 && Math.random() < dt * 5) S.hearts.push({ x: 52 + G.rand(-6, 6), y: gy - 22, vx: G.rand(-8, 8), vy: G.rand(-22, -12), life: 1.8 });
+      }
+      for (const h of S.hearts) { h.x += h.vx * dt; h.y += h.vy * dt; h.life -= dt; }
+      S.hearts = S.hearts.filter(h => h.life > 0);
+    }
+    function drawDrive(d, cam) {
+      const { gy } = d, feet = (gy + FEET) * 2, c = S.car, fx = (c.x - cam) * 2, e = S.endT < 0 ? -1 : S.t - S.endT;
+      const seatB = fx + 21, seatG = fx + 46, out = e >= 0.3, k = out ? Math.min(1, (e - 0.3) / 0.5) : 0;
+      ART.drawCar(fx, feet, G.t, c.moving, out ? null : dy => {
+        ART.drawHero(P.girl, seatG, feet - 6 + dy, { flip: true, flowers: GAME.flowers });
+        ART.drawHero(P.boy, seatB, feet - 6 + dy, { flip: true, shades: GAME.shades });
+      });
+      let bx = seatB, gx = seatG, hy = feet - 6;
+      if (out) {
+        // 跳下车，在家门口抱在一起
+        const sb = (46 - cam) * 2, sg = (58 - cam) * 2, arc = Math.sin(k * Math.PI) * 18, lean = e > 1.2 ? Math.min(1, (e - 1.2) / 0.3) : 0;
+        bx = seatB + (sb - seatB) * k; gx = seatG + (sg - seatG) * k; hy = feet - 6 * (1 - k) - arc;
+        ART.drawHero(P.boy, bx + lean * 3, hy, { flip: k < 1, shades: GAME.shades, ang: 0.14 * lean });
+        ART.drawHero(P.girl, gx - lean * 3, hy, { flip: true, flowers: GAME.flowers, ang: -0.14 * lean });
+      }
+      for (const h of S.hearts) {
+        if (h.life < 0.2 && Math.floor(G.t * 20) % 2) continue;
+        G.draw(G.SPR.heartS, Math.round((h.x - cam) * 2) - 2, Math.round(h.y * 2) - 2);
+      }
+      if (S.bubbles.boy) UI.bubble(S.bubbles.boy.text, bx, hy - 44);
+      if (S.bubbles.girl) UI.bubble(S.bubbles.girl.text, gx + 6, hy - 44);
+      // 区域名
+      const rt = S.t - S.regionT;
+      if (rt > 0 && rt < 2.4 && e < 0) {
+        const txt = S.region === 2 ? TEXT.drive.start : S.region === -1 ? TEXT.drive.home : TEXT.drive.regions[S.region];
+        const col = ['#2f8a55', '#c07020', '#b388ff'][S.region] || '#ff4d6d';
+        G.text(txt, G.W / 2, Math.round(G.H * 0.3), { color: '#ffffff', align: 'center', shadow: col });
+      }
+      // 结尾：HAPPY VALENTINE'S
+      if (e > 1.6) {
+        const drop = (t0, ty) => Math.round(-40 + (ty + 40) * G.ease.outBounce(G.clamp((e - t0) / 0.8, 0, 1)));
+        ART.logo('HAPPY', drop(1.6, 44), '#ff4d6d', 3, '#ffb3c6');
+        ART.logo("VALENTINE'S", drop(1.85, 74), '#ffffff', 2, '#ffd1dc');
+        if (e > 2.8) G.text(TEXT.drive.end, G.W / 2, 100, { color: '#ff4d6d', align: 'center', shadow: '#ffffff' });
+      }
+    }
 
     // ---------- 迷雾森林的雾：进森林后越往里越浓，快到沙漠时散开 ----------
     const fogAt = wx => {
+      if (DRIVE) return 0;   // 回家时雾已经散了
       const a = G.clamp((wx - FOREST - 10) / (DESERT - FOREST - 70), 0, 1), b = G.clamp((DESERT + 6 - wx) / 36, 0, 1);
       return Math.min(a * a * (3 - 2 * a), b);
     };
@@ -300,6 +383,8 @@
         const d = dims(), b = S.boy;
         S.timers = S.timers.filter(tm => (tm.at <= S.t ? (tm.fn(), false) : true));
         D.update(dt);
+        if (DRIVE) driveUpdate(dt);
+        else {
         const holds = Object.values(S.hold);
         const dir = holds.includes('L') ? -1 : holds.includes('R') ? 1 : 0;
         const x0 = b.x;
@@ -328,6 +413,7 @@
         // 进入新区域：屏幕中间飘出区域名
         const r = b.x < FOREST ? -1 : b.x < DESERT ? 0 : b.x < CASTLE ? 1 : 2;
         if (r !== S.region) { S.region = r; if (r >= 0) S.regionT = S.t; }
+        }
 
         for (const p of S.parts) { p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
         S.parts = S.parts.filter(p => p.life > 0);
@@ -358,6 +444,7 @@
         drawFogBack(cam, d);
         G.ctx = main;
         ctx.drawImage(wb, 0, 0, W2 * 2, H2 * 2);
+        if (DRIVE) { drawDrive(d, cam); D.draw(); return; }
 
         // ---- 原分辨率：他、恶龙和她 ----
         const feet = (gy + FEET) * 2, bx = Math.round(b.x);
@@ -411,7 +498,7 @@
       },
 
       down(x, y, id) {
-        if (D.tap()) return;
+        if (D.tap() || DRIVE) return;
         if (UI.tapTopBar(x, y) || S.cut) return;
         const k = UI.hitArrow(x, y);
         if (k) { S.hold[id] = k; return; }

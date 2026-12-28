@@ -24,13 +24,25 @@
     stunned: '恶龙晕倒了！',
     charge: '趁现在！冲啊！',
     win: '恶龙被打败啦！',
-    end: '~ 情人节快乐 ♥ ~',
-    restart: '点击重新开始',
+    // 通关后：在城堡里找宝箱
+    thanks: '老公最棒了！',
+    explore: '恶龙的城堡里\n好像藏着宝箱\n去找找看吧！',
+    chests: {
+      glasses: '发现一副墨镜！\n戴上试试~',
+      flowers: '发现一束玫瑰花！\n送给老婆大人~',
+      key: '发现一把车钥匙！\n是保时捷的！',
+    },
+    chestSay: { glasses: '好帅呀！', flowers: '好香呀~', key: '哇！保时捷！' },
+    allFound: '宝箱都找到啦！\n开着保时捷回家吧~',
+    exit: '出口',
+    chestCount: '宝箱',
     lose: '被打倒了…',
     retry: '点击从这一层重来',
     jump: '跳',
   };
   const DRAGON_HP = 4800;
+  // 顶楼的宝箱：x、站在第几层（0 地面 / 3 木台子）
+  const CHESTS = [{ id: 'glasses', x: 64, r: 3 }, { id: 'key', x: 176, r: 3 }, { id: 'flowers', x: 284, r: 0 }];
   // 武器等级 → [射击间隔秒, 是否三连发]
   const WEAPON = [[0.3, false], [0.3, false], [0.22, false], [0.2, true]];
   const T = 16, GRAV = 900, JUMP = 340, RUN = 92, HW = 6, BH = 30;   // 格子大小、重力、起跳速度、跑速、他的半宽和身高
@@ -105,7 +117,8 @@
     const COLS = Math.max(...rows.map(r => r.length)), LW = COLS * T, pal = PAL[Math.min(floor, 3)];
     const F = () => 2 * Math.round((G.H - 66) / 2);   // 地面的 y（他脚踩的地方）
     const lv = Math.max(1, GAME.weapon);
-    const hpIn = hp == null ? G.maxHp() : hp;   // 进这一层时的血量：死了从这一层重来时用
+    const hpIn = hp == null ? G.maxHp() : hp;
+    const D = UI.dialogBox();   // 进这一层时的血量：死了从这一层重来时用
 
     // ---------- 地形 ----------
     const ch = (c, r) => {
@@ -298,6 +311,47 @@
       for (const f of foes) if (!f.dead) { f.dead = true; poof(f.x - S.cam, f.y - 6); }
       float(TEXT.win, G.W / 2, 70, '#ffd23f');
     }
+    // ---------- 通关后：在城堡里找宝箱，她跟在他身后 ----------
+    function startExplore() {
+      setPhase('explore');
+      girl.ang = 0; boy.lean = 0; boy.vx = 0; girl.flip = false;
+      S.chests = CHESTS.map(c => Object.assign({ open: false, popT: -9 }, c));
+      D.open(TEXT.explore);
+    }
+    function openChest(c) {
+      c.open = true; c.popT = S.t;
+      A.play('coin'); G.flash = 0.2;
+      const cy = F() - c.r * T;
+      burst(c.x - S.cam, cy - 8, 16, ['#ffd23f', '#fff6d0', '#ffffff', '#ff8fb3'], 60);
+      if (c.id === 'glasses') GAME.shades = true;
+      if (c.id === 'flowers') GAME.flowers = true;
+      if (c.id === 'key') GAME.carKey = true;
+      D.open(TEXT.chests[c.id]);
+      S.afterSay = TEXT.chestSay[c.id];   // 对话框关掉后她再说
+      if (S.chests.every(o => o.open)) { D.open(TEXT.allFound); S.exit = true; }
+    }
+    function followGirl(dt) {
+      // 她走到他身后一点的位置；他跳上台子时，她也跟着跳上去
+      const stand = x => solidAt(x, boy.y + 1);
+      let tx = G.clamp(boy.x - boy.face * 16, 10, LW - 10);
+      if (!stand(tx)) tx = stand(boy.x - boy.face * 9) ? boy.x - boy.face * 9 : stand(boy.x + boy.face * 9) ? boy.x + boy.face * 9 : boy.x;
+      if (girl.hop) {
+        const h = girl.hop, k = Math.min(1, (h.t += dt) / 0.45);
+        girl.x = h.x0 + (h.x1 - h.x0) * k;
+        girl.y = h.y0 + (h.y1 - h.y0) * k - Math.sin(k * Math.PI) * 22;
+        girl.walking = false;
+        if (k >= 1) girl.hop = null;
+        return;
+      }
+      if (!boy.ground) { girl.walking = false; return; }
+      if (Math.abs(boy.y - girl.y) > 2) { girl.hop = { t: 0, x0: girl.x, y0: girl.y, x1: tx, y1: boy.y }; girl.flip = tx < girl.x; A.play('jump'); return; }
+      const dx = tx - girl.x, step = Math.sign(dx) * Math.min(Math.abs(dx), Math.min(RUN * 1.05, Math.abs(dx) * 5) * dt);
+      girl.x += step;
+      girl.walking = Math.abs(step) > 0.15;
+      girl.flip = girl.walking ? step < 0 : boy.face < 0;
+      girl.y = boy.y;
+    }
+
     const specialBtn = () => { const w = 132, h = 28; return [Math.round((G.W - w) / 2), Math.round(G.H * 0.46), w, h]; };
     function useSpecial() {
       S.specialUsed = true;
@@ -441,6 +495,40 @@
       G.rect(x - 2, y - 52, 4, 4, '#3a3040');
       if (S.phase === 'special' && S.pt < 0.4 && Math.floor(S.pt * 20) % 2) G.rect(x - 14, y - 48, 28, 48, 'rgba(255,77,109,0.5)');
     }
+    function drawChests() {
+      const fy = F(), blink = Math.floor(G.t * 2.5) % 2;
+      for (const c of S.chests) {
+        const x = Math.round(c.x - S.cam), y = fy - c.r * T;
+        G.rect(x - 9, y - 12, 18, 12, '#5a3826'); G.rect(x - 8, y - 11, 16, 11, c.open ? '#6e4630' : '#a06a46');
+        G.rect(x - 9, y - 7, 18, 2, '#ffd23f'); G.rect(x - 2, y - 9, 4, 5, '#ffd23f'); G.rect(x - 1, y - 8, 2, 2, '#5a3826');
+        if (c.open) {
+          G.rect(x - 9, y - 19, 18, 7, '#5a3826'); G.rect(x - 8, y - 18, 16, 5, '#a06a46'); G.rect(x - 9, y - 13, 18, 1, '#ffd23f');
+          // 拿到的东西从箱子里飘上来
+          const k = (S.t - c.popT) / 1.4;
+          if (k < 1) drawItem(c.id, x, y - 24 - k * 18);
+        } else if (blink) { G.rect(x, y - 24, 1, 7, '#ffd23f'); G.rect(x - 3, y - 21, 7, 1, '#ffd23f'); G.rect(x - 1, y - 22, 3, 3, '#fff6d0'); }
+      }
+      if (S.exit) {
+        // 左边的出口：一闪一闪的箭头
+        const x = Math.round(12 - S.cam), on = Math.floor(G.t * 3) % 2;
+        G.text(TEXT.exit, x + 2, fy - 50, { color: '#ffd23f', shadow: '#1b1433' });
+        for (let j = 0; j < 7; j++) G.rect(x + j + (on ? 0 : 2), fy - 30 - j, 1, j * 2 + 1, '#ffd23f');
+        G.rect(x + 7 + (on ? 0 : 2), fy - 32, 8, 5, '#ffd23f');
+      }
+    }
+    function drawItem(id, x, y) {
+      x = Math.round(x); y = Math.round(y);
+      if (id === 'glasses') {
+        G.rect(x - 9, y - 3, 8, 5, '#14101e'); G.rect(x + 1, y - 3, 8, 5, '#14101e'); G.rect(x - 1, y - 3, 2, 1, '#14101e');
+        G.rect(x - 8, y - 2, 2, 1, '#7aa8ff'); G.rect(x + 2, y - 2, 2, 1, '#7aa8ff');
+      } else if (id === 'flowers') {
+        G.rect(x - 1, y + 2, 2, 6, '#3a8a3a'); G.rect(x - 4, y, 8, 3, '#fff0f5'); G.rect(x - 3, y + 3, 6, 2, '#ffd1dc');
+        G.rect(x - 6, y - 5, 4, 4, '#ff4d6d'); G.rect(x - 1, y - 7, 4, 4, '#e8174a'); G.rect(x + 3, y - 4, 4, 4, '#ff8fb3'); G.rect(x - 2, y - 2, 4, 3, '#ffb3c6');
+      } else {
+        G.circle(x - 4, y, 4, '#ffd23f'); G.circle(x - 4, y, 2, '#1b1433');
+        G.rect(x, y - 1, 9, 2, '#ffd23f'); G.rect(x + 5, y + 1, 2, 3, '#ffd23f'); G.rect(x + 8, y + 1, 1, 2, '#ffd23f');
+      }
+    }
     function drawGirl() {
       if (!BOSS) return;
       const x = girl.x - S.cam;
@@ -452,14 +540,14 @@
         return;
       }
       const shake = girl.mode === 'cage' && S.phase === 'fight' && Math.floor(S.t * 2) % 3 === 0 ? -2 : 0;
-      ART.drawHero(P.girl, x, girl.y + shake, { ang: girl.ang || 0, flip: girl.flip });
+      ART.drawHero(P.girl, x, girl.y + shake, { ang: girl.ang || 0, flip: girl.flip, walk: girl.walking, flowers: GAME.flowers });
     }
     function drawBoy() {
       const lose = S.phase === 'lose';
       if (boy.inv > 0 && !lose && Math.floor(S.t * 16) % 2) return;
       const x = boy.x - S.cam, lean = boy.lean || 0, walking = Math.abs(boy.vx) > 10 && boy.ground;
-      ART.drawHero(P.boy, x + lean * 4, boy.y, { ang: lose ? -1.45 : 0.14 * lean, walk: walking || S.phase === 'approach', flip: boy.face < 0 });
-      if (lose || S.phase === 'win') return;
+      ART.drawHero(P.boy, x + lean * 4, boy.y, { ang: lose ? -1.45 : 0.14 * lean, walk: walking || S.phase === 'approach', flip: boy.face < 0, shades: GAME.shades });
+      if (lose || S.phase === 'win' || S.phase === 'explore') return;
       // 平举的弹弓
       const d = boy.face, sx = Math.round(x) + d * 12, sy = Math.round(boy.y) - 19;
       G.rect(sx - (d > 0 ? 0 : 3), sy - 3, 4, 1, '#8a5a3c'); G.rect(sx - (d > 0 ? 0 : 3), sy + 3, 4, 1, '#8a5a3c');
@@ -475,7 +563,9 @@
     }
     function drawHud() {
       G.rect(0, 0, G.W, 30, 'rgba(27,20,51,0.85)');
-      if (BOSS) {
+      if (S.phase === 'explore') {
+        G.text(TEXT.chestCount + ' ' + S.chests.filter(c => c.open).length + '/' + S.chests.length, 5, 4, { color: '#ffd23f' });
+      } else if (BOSS) {
         G.text('恶龙', 5, 4, { color: '#ffb3c6' });
         const bx = 34, bw = G.W - 42, k = dr.hp / DRAGON_HP;
         G.rect(bx - 1, 5, bw + 2, 9, '#ffffff');
@@ -510,6 +600,7 @@
           for (const b of S.bullets) b.y += d;
           S.lastF = fy;
         }
+        D.update(dt);
         boy.inv = Math.max(0, boy.inv - dt);
         dr.hit = Math.max(0, dr.hit - dt);
         S.jumpBuf -= dt;
@@ -528,7 +619,7 @@
 
         // ---- 他：左右走、跳、重力 ----
         if (controls() || S.phase === 'title' || S.phase === 'bossIntro') {
-          const can = controls();
+          const can = controls() && !D.cur;
           const dir = can ? ((held('L') || KEYS.ArrowLeft ? -1 : 0) + (held('R') || KEYS.ArrowRight ? 1 : 0)) : 0;
           const jumpHeld = can && (held('J') || KEYS.ArrowUp || KEYS[' ']);
           if (can && (KEYS.ArrowUp || KEYS[' ']) && !S.kj) S.jumpBuf = 0.12;
@@ -549,7 +640,7 @@
             if (boy.hp <= 0) { boy.hp = 0; setPhase('lose'); A.stopBgm(); A.play('thud'); }
             else { const s = S.safe || { x: T * 1.5, y: fy }; boy.x = s.x - boy.face * 10; boy.y = s.y; boy.vx = 0; boy.vy = 0; boy.inv = 1.3; }
           }
-          if (can && (boy.shot -= dt) <= 0) { boy.shot = WEAPON[lv][0]; shoot(); }
+          if (can && S.phase !== 'explore' && (boy.shot -= dt) <= 0) { boy.shot = WEAPON[lv][0]; shoot(); }
         }
 
         // ---- 镜头 ----
@@ -562,7 +653,7 @@
             const p = S.pt, k = p < 1.2 ? p / 1.2 : p < 4.4 ? 1 : Math.max(0, 1 - (p - 4.4) / 1);
             S.cam = follow + (end - follow) * G.ease.inOut(k);
           } else {
-            const tgt = ['fight', 'prompt'].includes(S.phase) ? follow : end;
+            const tgt = ['fight', 'prompt', 'explore'].includes(S.phase) ? follow : end;
             S.cam += (tgt - S.cam) * Math.min(1, dt * 4);
           }
         }
@@ -694,6 +785,15 @@
             dr.hp = dr.hs * (1 - k);
             if (k >= 1) win();
           }
+          // ---- 找宝箱 ----
+          if (S.phase === 'explore') {
+            followGirl(dt);
+            if (S.afterSay && !D.cur) { say(S.afterSay, 'girl', 1.8); S.afterSay = null; }
+            if (!D.cur) for (const c of S.chests) {
+              if (!c.open && boy.ground && Math.abs(boy.x - c.x) < 12 && Math.abs(boy.y - (fy - c.r * T)) < 3) openChest(c);
+            }
+            if (S.exit && !D.cur && boy.x < 24 && !S.going) { S.going = true; A.play('coin'); G.transition(() => G.Journey({ drive: true })); }
+          }
           // ---- 结局 ----
           if (S.phase === 'win') {
             const p = S.pt, mid = S.cam + G.W / 2;
@@ -709,6 +809,8 @@
               const lean = Math.min(1, (p - 3) / 0.3);
               girl.ang = -0.14 * lean; boy.lean = lean; boy.face = 1;
               if (!S.hugged) { S.hugged = true; A.play('love'); }
+              if (p > 4.4 && !S.saidThanks) { S.saidThanks = true; say(TEXT.thanks, 'girl', 1.8); }
+              if (p > 6.6) startExplore();
               if (Math.random() < dt * 6) S.parts.push({ spr: G.SPR.heartS, x: G.W / 2 + G.rand(-10, 10), y: fy - 40, vx: G.rand(-25, 25), vy: G.rand(-60, -30), g: 0, life: 1.6 });
             }
           }
@@ -770,6 +872,7 @@
         drawCage(false);
         if (girl.mode === 'cage' || girl.mode === 'free') drawGirl();
         drawCage(true);
+        if (S.chests) drawChests();
         drawDragon();
         if (girl.mode === 'boss' || girl.mode === 'fall') drawGirl();
         for (const f of foes) drawFoe(f);
@@ -836,22 +939,18 @@
           G.rect(x + 8, y + off + 8, 2, 5, '#3a1020'); G.rect(x + 16, y + off + 8, 2, 5, '#3a1020'); G.rect(x + 7, y + off + 7, 1, 2, '#3a1020'); G.rect(x + 18, y + off + 7, 1, 2, '#3a1020'); G.rect(x + 8, y + off + 13, 10, 2, '#ffffff');
           G.text(TEXT.button, x + w / 2 + 8, y + off + 9, { color: '#ffffff', align: 'center' });
         }
-        if (S.phase === 'win' && S.pt > 3.5) {
-          const drop = (t0, ty) => Math.round(-40 + (ty + 40) * G.ease.outBounce(G.clamp((S.pt - t0) / 0.8, 0, 1)));
-          ART.logo('HAPPY', drop(3.5, 44), '#ff4d6d', 3, '#ffb3c6');
-          ART.logo("VALENTINE'S", drop(3.75, 74), '#ffffff', 2, '#ffd1dc');
-          if (S.pt > 4.6) G.text(TEXT.end, G.W / 2, 100, { color: '#ffb3c6', align: 'center', shadow: '#1b1433' });
-        }
         if (S.phase === 'lose') {
           ctx.fillStyle = 'rgba(20,8,30,0.5)';
           ctx.fillRect(0, 30, G.W, G.H - 30);
           G.text(TEXT.lose, G.W / 2, Math.round(G.H * 0.38), { color: '#ffffff', align: 'center', shadow: '#1b1433' });
           if (S.pt > 1.2 && blink) G.text(TEXT.retry, G.W / 2, Math.round(G.H * 0.38) + 20, { color: '#ffd23f', align: 'center', shadow: '#1b1433' });
         }
+        D.draw();
       },
 
       down(x, y, id) {
         if (y < 30 && x > G.W - 72 && x < G.W - 50) { A.setMuted(!A.muted); return; }
+        if (D.tap()) return;
         if (S.phase === 'prompt') {
           const [bx, by, bw, bh] = specialBtn();
           if (x >= bx - 6 && x < bx + bw + 6 && y >= by - 6 && y < by + bh + 8) useSpecial();

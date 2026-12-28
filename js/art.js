@@ -47,7 +47,53 @@
     if (o.ang) c.rotate(o.ang);
     if (o.flip) c.scale(-1, 1);
     c.drawImage(o.white ? whiteOf(img) : img, -16 * s, -40 * s, 32 * s, 41 * s);
+    const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x * s, y * s, w * s, h * s); };
+    // 墨镜（盖在眼睛上）
+    if (o.shades && !o.white) {
+      R(-6, -20, 5, 3, '#14101e'); R(3, -20, 5, 3, '#14101e'); R(-1, -20, 4, 1, '#14101e');
+      R(-5, -20, 2, 1, '#7aa8ff'); R(4, -20, 2, 1, '#7aa8ff');
+    }
+    // 手里捧着一束玫瑰
+    if (o.flowers && !o.white) {
+      const hx = 9;
+      R(hx - 1, -10, 2, 3, '#3a8a3a');
+      R(hx - 3, -14, 7, 2, '#fff0f5'); R(hx - 2, -12, 5, 2, '#ffd1dc');
+      R(hx - 5, -14, 2, 1, '#4caf50'); R(hx + 5, -14, 2, 1, '#4caf50');
+      R(hx - 4, -17, 3, 3, '#ff4d6d'); R(hx, -18, 3, 3, '#e8174a'); R(hx + 3, -16, 3, 3, '#ff8fb3'); R(hx - 1, -15, 3, 2, '#ffb3c6');
+      R(hx - 3, -16, 1, 1, '#ffd1dc'); R(hx + 1, -17, 1, 1, '#ff8fb3'); R(hx + 4, -15, 1, 1, '#ffd1dc');
+    }
     c.restore();
+  }
+
+  // 红色敞篷跑车（车头朝左）。x：车头，y：地面；riders(dy) 在座椅和车身之间画坐在车里的人
+  function drawCar(x, y, t, moving, riders) {
+    const dy = moving && Math.floor(t * 12) % 2 ? -1 : 0;
+    const R = (a, b, w, h, col) => G.rect(Math.round(x + a), Math.round(y + b + dy), w, h, col);
+    G.rect(Math.round(x + 2), Math.round(y - 2), 62, 2, 'rgba(20,10,30,0.25)');   // 影子
+    // 座椅靠背
+    R(28, -22, 4, 8, '#3a2030'); R(53, -22, 4, 8, '#3a2030');
+    if (riders) riders(dy);
+    // 挡风玻璃
+    for (let j = 0; j < 8; j++) R(14 + (j >> 1), -16 - j, 2, 1, j === 7 ? '#3a3040' : '#a8e4fa');
+    R(13, -16, 1, 1, '#3a3040');
+    // 车身
+    R(-2, -12, 3, 5, '#c0182f');
+    R(0, -16, 64, 9, '#d81e3a');
+    R(54, -19, 10, 3, '#d81e3a'); R(54, -19, 10, 1, '#ff6b7a');
+    R(0, -16, 54, 1, '#ff6b7a'); R(2, -13, 60, 1, '#ff8a96');
+    R(0, -8, 64, 1, '#8a0f22');
+    R(32, -15, 1, 7, '#a0142c'); R(35, -13, 3, 1, '#ffd1dc');
+    R(16, -19, 3, 3, '#d81e3a');                       // 后视镜
+    R(-2, -14, 3, 2, '#fff6b0');                       // 车灯
+    R(62, -17, 2, 3, '#ff9f1c');                       // 尾灯
+    // 轮子（转起来）
+    for (const wx of [12, 50]) {
+      G.circle(Math.round(x + wx), Math.round(y - 7 + dy), 7, '#5a0a18');
+      G.circle(Math.round(x + wx), Math.round(y - 6), 6, '#1b1433');
+      G.circle(Math.round(x + wx), Math.round(y - 6), 3, '#c8c0d0');
+      const a = -t * (moving ? 14 : 0);
+      G.rect(Math.round(x + wx + Math.cos(a) * 2) - 1, Math.round(y - 6 + Math.sin(a) * 2) - 1, 2, 2, '#1b1433');
+    }
   }
   // 整张图变成纯白的剪影（受击闪白用）
   const whiteCache = new Map();
@@ -596,7 +642,7 @@
   }
 
   G.ART = {
-    sprites, ready, drawHero, whiteOf, fancyTree, drawTree, heartPine, treeH, drawHouse, tinyHeart, drawRose, inHeart, bush, bushSpots,
+    sprites, ready, drawHero, drawCar, whiteOf, fancyTree, drawTree, heartPine, treeH, drawHouse, tinyHeart, drawRose, inHeart, bush, bushSpots,
     fade, logo, outlined, dragon, wingFrame, CLAW, DRAGON_W, DRAGON_H, ROSES, BULBS, WIN,
   };
 })();
