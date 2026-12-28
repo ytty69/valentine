@@ -235,11 +235,12 @@
       G.rect(x + 25, gy - 18, 14, 18, '#1a0a1e');
       G.circle(x + 32, gy - 19, 7, '#1a0a1e');
       for (let i = 0; i < 14; i += 3) G.rect(x + 25 + i, gy - 24, 1, 24, '#4a3a4a');
-      // 两座塔 + 尖顶 + 小旗
+      // 两座塔：左边的塔是平顶（她站在上面），右边的塔有尖顶和小旗
       for (const tx of [x - 6, x + 54]) {
         stone(tx, gy - 54, 16, 54);
         G.rect(tx + 6, gy - 44, 4, 6, '#1a0a1e');
         G.rect(tx + 7, gy - 43, 2, 4, flick ? '#ff5a36' : '#ffb347');
+        if (tx === x - 6) { for (let i = 0; i < 16; i += 5) G.rect(tx + i, gy - 57, 3, 3, '#6a5a7a'); continue; }
         for (let j = 0; j < 14; j++) G.rect(tx + 8 - Math.round(j * 0.6) - 1, gy - 68 + j, Math.round(j * 1.2) + 2, 1, j % 3 ? '#3e1858' : '#2a1042');
         G.rect(tx + 8, gy - 74, 1, 6, '#3a2a2a');
         const wv = Math.floor(G.t * 4) % 2;

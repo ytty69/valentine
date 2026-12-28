@@ -5,7 +5,7 @@
 (function () {
   // ================= 文字都在这里，改这里就行 =================
   const TEXT = {
-    welcome: '老婆大人被抓走了！\n出发之前\n找找趁手的装备吧',
+    welcome: '去解救老婆大人吧！\n出发之前\n先找找趁手的武器',
     notReady: '没有装备出门太危险了\n准备好再出门吧',
     allFound: '装备齐全！\n准备出发吧！',
     leave: '出发！',
@@ -468,7 +468,7 @@
       G.rect(X(275), gy - 31, 6, 1, '#e23b4b');
       G.rect(X(277), gy - 29, 2, 2, '#ff7aa2');
       for (const [x, y, c] of [[276, gy - 18, '#5bc0eb'], [279, gy - 15, '#ffd23f'], [276, gy - 12, '#7bd389']]) G.rect(X(x), y, 2, 2, c);
-      // 餐桌 + 两把椅子 + 两杯绿色果汁（插着吸管）
+      // 餐桌 + 两把椅子 + 两杯草莓奶昔（插着吸管）
       for (const [sx, back] of [[290, 290], [314, 318]]) {
         G.rect(X(back), gy - 18, 1, 11, '#a06a46');
         G.rect(X(sx), gy - 9, 5, 2, '#c08a5a');
@@ -482,13 +482,12 @@
       G.rect(X(304), gy - 15, 3, 3, '#ffffff');      // 小花瓶 + 一枝玫瑰
       G.rect(X(305), gy - 19, 1, 4, '#2f8a55');
       ART.drawRose(X(304), gy - 21, '#e23b4b');
-      for (const x of [299, 307]) {
-        G.rect(X(x), gy - 18, 5, 6, '#2e7d3a');       // 杯子描边
-        G.rect(X(x + 1), gy - 18, 3, 5, '#6fcf3f');   // 绿色果汁
-        G.rect(X(x + 1), gy - 18, 3, 1, '#c8f59a');   // 液面
-        G.rect(X(x + 1), gy - 16, 1, 2, '#b4ec7d');   // 高光
-        G.rect(X(x + 3), gy - 20, 1, 2, '#e23b4b');   // 吸管
-        G.rect(X(x + 4), gy - 21, 1, 1, '#e23b4b');
+      for (const x of [299, 308]) {
+        G.rect(X(x), gy - 17, 4, 5, '#cfe0ea');       // 透明玻璃杯
+        G.rect(X(x + 1), gy - 16, 2, 4, '#ff8fb3');   // 粉色奶昔
+        G.rect(X(x + 1), gy - 16, 2, 1, '#ffe0ea');   // 奶泡
+        G.rect(X(x + 2), gy - 20, 1, 4, '#ffffff');   // 吸管
+        G.rect(X(x + 3), gy - 20, 1, 1, '#ffffff');
       }
 
       // ===== 卧室（320~464） =====

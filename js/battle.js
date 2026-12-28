@@ -40,32 +40,30 @@
   // # 石块  = 木台子  空格 岩浆坑（在地面那一行时）  g 小鬼  r 会扔火球的红小鬼  b 蝙蝠  h 爱心（+10 生命）  D 上楼的门
   const LEVELS = [
     [
-      '                                                          ',
-      '                 h                                        ',
-      '                ===      b           ===                  ',
-      '         b                                 b              ',
-      '      g        g     g      ##     g    g     g     g  D  ',
-      '##########   ###########   ######  ############   ########',
+      '                  h                                   ',
+      '                 ===            ====          b       ',
+      '      b                                               ',
+      '        g             g           g  #           g  D ',
+      '############  #############   #############  #########',
     ],
     [
-      '                                                            ',
-      '                    b          h                b           ',
-      '             ===              ===                           ',
-      '      b                   b             b                   ',
-      '   g        g     ##   g      g      g    ##g     g   ##  D ',
-      '########   ########  #####   #####   #########  ############',
+      '                        b  h                                ',
+      '        b                 ===           ===    b            ',
+      '                   ===                                      ',
+      '     g        g         ##    g  g        g #          g D  ',
+      '##########  ######     #############  ############  ########',
     ],
     [
-      '                        h                                     ',
-      '                ===    ===        ===         b               ',
-      '        b                     b                        b      ',
-      '   r        g  r     ##        r   g   ##   r          r##  D ',
-      '#######   ##########   #####   ########   #######   ##########',
+      '                          b           h                         ',
+      '            b                        ===             b          ',
+      '                    ===                         ===             ',
+      '     r        g  #       ##  r          g   r          g  ##r D ',
+      '########   ########     ########   ############     ############',
     ],
   ];
   const BOSS_ROWS = [
     '            ',
-    ' ==         ',
+    '  ==   ==   ',
     '            ',
     '            ',
     '############',
@@ -134,7 +132,7 @@
       phase: 'title', pt: 0, t: 0, ft: 0,
       boy: { x: T * 1.5, y: 0, vx: 0, vy: 0, face: 1, ground: false, coyote: 0, hp: hp == null ? G.maxHp() : hp, inv: 0, shot: 0.3 },
       safe: null, hold: {}, jumpBuf: 0, cam: 0,
-      bullets: [], fire: [], parts: [], floats: [], bubbles: [], specialUsed: false, hitSfx: 0, popSfx: 0,
+      bullets: [], fire: [], marks: [], parts: [], floats: [], bubbles: [], specialUsed: false, hitSfx: 0, popSfx: 0,
       dragon: { x: 0, y: 0, hp: DRAGON_HP, hit: 0, flip: false, cd: 2, n: 0, stunned: false, gone: false, h0: 0, hs: 0 },
       girl: { mode: 'cage', x: 0, y: 0, vy: 0 },
       cage: true,
@@ -202,10 +200,24 @@
     }
     function shoot(dir = boy.face) {
       const [, tri] = WEAPON[lv], x = boy.x + dir * 8, y = boy.y - 19;
-      const add = vy => S.bullets.push({ x, y, vx: dir * 300, vy, life: 0.5 });
+      // 自动瞄准：顶楼瞄恶龙；其他楼层瞄面前最近的小怪（斜上斜下都能打到）
+      let a = dir > 0 ? 0 : Math.PI, range = 0.5, tgt = null;
+      if (BOSS && !dr.gone && (S.phase === 'fight' || S.phase === 'approach')) { tgt = [dr.x, dr.y + 8]; range = 1.2; }
+      else {
+        let best = 170;
+        for (const f of foes) {
+          if (f.dead || !f.active) continue;
+          const tx = f.x, ty = f.y - f.h / 2, dx = (tx - x) * dir, dy = ty - y;
+          if (dx < 4 || Math.abs(dy) > dx * 1.7 + 12) continue;
+          const d = Math.hypot(dx, dy);
+          if (d < best) { best = d; tgt = [tx, ty]; }
+        }
+      }
+      if (tgt) a = Math.atan2(tgt[1] - y, tgt[0] - x);
+      const add = da => S.bullets.push({ x, y, vx: Math.cos(a + da) * 300, vy: Math.sin(a + da) * 300, life: range });
       S.flash = 0.06;
       add(0);
-      if (tri) { add(-55); add(55); }
+      if (tri) { add(-0.14); add(0.14); }
       if ((S.shotSfx = (S.shotSfx || 0) + 1) % 2) A.play('shoot');
     }
 
@@ -219,7 +231,7 @@
       const [mx, my] = mouthPos(), angry = dr.hp < DRAGON_HP * 0.6, fy = F();
       const fire = (y, vx, vy = 0, g = 0) => S.fire.push({ x: mx, y, vx, vy, g });
       dr.n++;
-      const kind = dr.n % 3;
+      const kind = dr.n % 3;   // 0 地面火球  1 火雨  2 召唤小鬼（生气后，否则火雨）
       if (kind === 2 && angry && foes.filter(f => !f.dead).length < 3) {
         // 召唤两只小鬼
         A.play('roar');
@@ -232,17 +244,27 @@
         dr.cd = 1.6;
         return;
       }
+      if (kind === 1) {
+        // 火雨：先在地上标出落点（一闪一闪），过一会儿火球从天上砸下来——看到标记就躲开
+        const xs = [G.clamp(boy.x, 12, LW - 12)], n = angry ? 4 : 3;
+        for (let tries = 0; xs.length < n && tries < 40; tries++) { const x = G.rand(12, LW - 12); if (xs.every(o => Math.abs(o - x) > 28)) xs.push(x); }
+        for (const x of xs) S.marks.push({ x, t: 0.9 });
+        A.play('rumble');
+        dr.cd = angry ? 2 : 2.4;
+        return;
+      }
       A.play('fireball');
-      if (kind === 0) fire(fy - 9, -115);                     // 贴地的火球：跳过去
-      else if (kind === 1) fire(fy - 46, -115);               // 高处的火球：站着别跳
-      else { const a = Math.atan2(boy.y - 18 - my, boy.x - mx); fire(my, Math.cos(a) * 105, Math.sin(a) * 105); }
-      if (angry && kind !== 1) fire(my, -70, -150, 260);      // 生气后多一颗抛物线火球
-      dr.cd = angry ? 1.25 : 1.7;
+      // 吐一颗火球落到地上，再贴着地面滚过来：跳过去
+      fire(my, -60, 40, 500);
+      S.fire[S.fire.length - 1].roll = true;
+      // 生气后：再朝他慢慢飞一颗
+      if (angry) { const a = Math.atan2(boy.y - 18 - my, boy.x - mx); fire(my, Math.cos(a) * 80, Math.sin(a) * 80); }
+      dr.cd = angry ? 1.6 : 2;
     }
     function damage(n) {
       if (S.phase !== 'fight') return;
       dr.hp = Math.max(0, dr.hp - n);
-      dr.hit = 0.06;
+      if (S.t - (dr.flashT || -9) > 0.25) { dr.hit = 0.05; dr.flashT = S.t; }   // 被打中时闪白，最多每 0.25 秒闪一下
       if ((S.hitSfx -= 1) <= 0) { A.play('hit'); S.hitSfx = 2; }
       if (GAME.special && !S.specialUsed && dr.hp <= DRAGON_HP * 0.1) {
         setPhase('prompt');
@@ -386,7 +408,7 @@
     function drawDragon() {
       if (!BOSS || dr.gone) return;
       const [x, y] = dTop(), fr = dr.stunned ? 1 : ART.wingFrame(S.t, 8);
-      const white = (dr.hit > 0 && Math.floor(G.t * 30) % 3 === 0) || (S.phase === 'win' && Math.floor(S.pt * 14) % 2);
+      const white = dr.hit > 0 || (S.phase === 'win' && Math.floor(S.pt * 14) % 2);
       G.draw(ART.dragon(fr, white), Math.round(x - S.cam), Math.round(y), 2, dr.flip);
       if (dr.stunned) {
         const [hx, hy] = headPos();
@@ -581,13 +603,13 @@
         if (BOSS) {
           if (S.phase === 'fight' || S.phase === 'bossIntro' || S.phase === 'title') {
             S.ft += dt;
-            dr.x = LW - 72 + Math.sin(S.ft * 0.55) * 22;
-            dr.y = fy - 66 + Math.sin(S.ft * 1.4) * 12;
+            // 恶龙一直在右上方的空中盘旋，不会撞到他；他的弹弓会自动瞄准它
+            dr.x = LW - 64 + Math.sin(S.ft * 0.5) * 24;
+            dr.y = Math.max(78, fy - 112 + Math.sin(S.ft * 1.3) * 8);
             dr.flip = false;
           }
           if (S.phase === 'fight') {
             if ((dr.cd -= dt) <= 0) dragonAttack();
-            if (Math.abs(boy.x - dr.x) < 34 && boy.y - BH < dr.y + 34 && boy.y > dr.y - 30) hurt(dr.x);
           }
           // ---- 变身偷袭 ----
           if (S.phase === 'special') {
@@ -656,8 +678,13 @@
           if (!b.dead && hitDragon(b.x, b.y)) { b.dead = true; burst(b.x - S.cam, b.y, 3, ['#ffffff', '#ffd23f']); damage(GAME.atk); }
         }
         S.bullets = S.bullets.filter(b => !b.dead && b.life > 0);
+        // 火雨的落点：时间到了就从天上掉火球
+        for (const m of S.marks) if ((m.t -= dt) <= 0 && !m.done) { m.done = true; S.fire.push({ x: m.x, y: 30, vx: 0, vy: 260, g: 0, fall: true }); }
+        S.marks = S.marks.filter(m => !m.done);
         for (const f of S.fire) {
           f.vy += (f.g || 0) * dt; f.x += f.vx * dt; f.y += f.vy * dt;
+          if (f.roll && f.y >= fy - 6) { f.y = fy - 6; f.vy = 0; f.g = 0; f.vx = -130; f.roll = false; f.rolling = true; burst(f.x - S.cam, fy - 4, 5, ['#ff9f1c', '#ffd23f']); }
+          if (f.fall && solidAt(f.x, f.y + 3)) { f.dead = true; G.shake = Math.max(G.shake, 2); burst(f.x - S.cam, f.y, 10, ['#ff5a36', '#ff9f1c', '#ffd23f']); continue; }
           if (Math.abs(f.x - boy.x) < HW + 3 && f.y > boy.y - BH && f.y < boy.y) { f.dead = true; burst(f.x - S.cam, f.y, 8, ['#ff9f1c', '#ffd23f']); hurt(f.x); }
           else if (f.small && solidAt(f.x, f.y)) { f.dead = true; burst(f.x - S.cam, f.y, 5, ['#ff9f1c', '#ffd23f']); }
         }
@@ -692,8 +719,15 @@
         drawDragon();
         if (girl.mode === 'boss' || girl.mode === 'fall') drawGirl();
         for (const f of foes) drawFoe(f);
+        // 火雨的落点标记：地上一闪一闪的红圈，快砸下来时闪得更快
+        for (const m of S.marks) {
+          if (Math.floor(G.t * (m.t < 0.35 ? 16 : 6)) % 2) continue;
+          const x = Math.round(m.x - S.cam);
+          G.rect(x - 7, fy - 2, 14, 2, '#ff4d6d'); G.rect(x - 5, fy - 4, 10, 2, '#ff4d6d'); G.rect(x - 1, fy - 12, 2, 6, '#ff4d6d');
+        }
         for (const f of S.fire) {
-          const x = f.x - S.cam, fl = Math.floor(G.t * 20) % 2, r = f.small ? 3 : 4;
+          const x = f.x - S.cam, fl = Math.floor(G.t * 20) % 2, r = f.small ? 3 : f.fall ? 5 : 4;
+          if (f.fall) { G.rect(x - 2, f.y - 14, 4, 10, '#ff9f1c'); G.rect(x - 1, f.y - 20, 2, 8, '#ffd23f'); }
           G.circle(x, f.y, r, '#ff5a36');
           G.circle(x, f.y, r - 1, fl ? '#ff9f1c' : '#ffb347');
           G.rect(x - 1, f.y - 1, 2, 2, '#fff6d0');
@@ -781,6 +815,7 @@
       },
       up(x, y, id) { delete S.hold[id]; },
       _state: S,
+      _dbg: { solidAt, foes, F },   // 自动测试用
     };
     return scene;
   };
