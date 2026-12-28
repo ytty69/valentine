@@ -288,16 +288,20 @@
       const hop = -Math.round(Math.abs(Math.sin(e * 12)) * 2);
       if (e < 2.4) return { x: lerp(DOOR_X, DOG_SAD_X, (e - 0.6) / 1.8), dy: hop, flip: true };            // 跑出来到他旁边
       const bx = Math.round(walkerAt(e).x);
-      if (e < WT.leave) return { x: DOG_SAD_X, dy: 0, flip: true };                                         // 在他旁边，失落地待着
+      if (e < WT.leave) return { x: DOG_SAD_X, dy: 0, flip: false };                                        // 在他旁边朝左（看着花），失落地待着
       if (e < WT.atDoor) {                                                                                  // 他走过去后，跟在他身后 9 格（和他同步移动，不会晃）
         const x = Math.min(DOG_SAD_X, bx + 9);
         return { x, dy: x < DOG_SAD_X ? hop : 0, flip: false };
       }
       // 在门口打转（他进屋了）；他搬椅子出来走过去后，跟在他身后 12 格
-      const a = (e - WT.atDoor) * 4, s = Math.sin(a), pace = Math.round(DOOR_X + 9 + Math.cos(a) * 5 - 5);
-      if (e < WT.carryTo) {
-        if (e > WT.out && bx - 12 > pace) return { x: bx - 12, dy: hop, flip: true };
-        return { x: pace, dy: Math.round(s * 2) + hop, flip: s > 0 };
+      const P0 = DOOR_X + 9;
+      if (e < WT.out) {   // 在门口转两圈（转完正好回到起点）
+        const a = (e - WT.atDoor) / (WT.out - WT.atDoor) * Math.PI * 4, s = Math.sin(a);
+        return { x: Math.round(P0 + Math.cos(a) * 8 - 8), dy: Math.round(s * 2) + hop, flip: s < 0 };
+      }
+      if (e < WT.carryTo) {   // 他出来后，等他走过去再跟上（跟在他身后 12 格）
+        if (bx - 12 >= P0) return { x: bx - 12, dy: hop, flip: true };
+        return { x: P0, dy: 0, flip: true };
       }
       if (e < WT.carryTo + 0.5) return { x: Math.round(lerp(CHAIR_X + 6 - 12, DOG_SIT_X, (e - WT.carryTo) / 0.5)), dy: hop, flip: false };
       return { x: DOG_SIT_X, dy: 0, flip: false, lie: e > WT.sit + 0.6 };                                   // 最后趴在花和他中间
@@ -370,7 +374,7 @@
     // 背景层：整片泛白 + 贴地的一层厚雾 + 飘动的雾团（画在半分辨率缓冲上，在人物后面）
     function drawFogBack(cam, d) {
       const { W2, H2, gy } = d;
-      for (let i = 0; i < W2; i += 2) {
+      for (let i = -(((cam % 2) + 2) % 2); i < W2; i += 2) {
         const wx = i + cam, f = fogAt(wx);
         if (f < 0.03) continue;
         G.ctx.fillStyle = `rgba(226,232,238,${q(f) * 0.55})`;
@@ -396,7 +400,7 @@
     // 前景层：贴地的一缕薄雾从他脚边飘过（原分辨率、比较淡，不挡人）
     function drawFogFront(cam, d) {
       const { W2, gy } = d;
-      for (let i = 0; i < W2; i += 2) {
+      for (let i = -(((cam % 2) + 2) % 2); i < W2; i += 2) {
         const wx = i + cam, f = fogAt(wx);
         if (f < 0.1) continue;
         const top = Math.round(gy - 6 + Math.sin((wx - G.t * 10) * 0.09) * 3);
@@ -408,17 +412,25 @@
     // ---------- 画场景 ----------
     function drawBg(cam, d) {
       const { W2, H2, gy } = d;
-      for (let i = 0; i < W2; i += 2) {
+      // 每一列都对齐到世界坐标的 2 像素格子上：镜头挪 1 像素时图案整体平移，不会变形、闪烁
+      const par = v => ((v % 2) + 2) % 2;
+      for (let i = -par(cam); i < W2; i += 2) {
         const wx = i + cam;
         // 天空：三段色带
         for (let j = 0; j < 3; j++) {
           const y0 = Math.round(gy * j / 3), y1 = Math.round(gy * (j + 1) / 3);
           G.rect(i, y0, 2, y1 - y0, tone(SKIES, j, wx));
         }
-        // 远处：森林是绿色小山、沙漠是沙丘、城堡是黑色的山崖
-        const fx = i + cam * 0.4, h = Math.round(16 + Math.sin(fx * 0.06) * 6 + Math.sin(fx * 0.17) * (region(wx) === 2 ? 6 : 2));
+      }
+      // 远处：森林是绿色小山、沙漠是沙丘、城堡是黑色的山崖（视差 0.4，同样对齐到自己的格子上）
+      const fc = Math.round(cam * 0.4);
+      for (let i = -par(fc); i < W2; i += 2) {
+        const fx = i + fc, wx = i + cam, h = Math.round(16 + Math.sin(fx * 0.06) * 6 + Math.sin(fx * 0.17) * (region(wx) === 2 ? 6 : 2));
         G.rect(i, gy - h, 2, h, tone(FAR, 0, wx));
         G.rect(i, gy - h, 2, 1, tone(FAR, 1, wx));
+      }
+      for (let i = -par(cam); i < W2; i += 2) {
+        const wx = i + cam;
         // 地面
         G.rect(i, gy, 2, H2 - gy, tone(GROUND, 0, wx));
         G.rect(i, gy, 2, 1, tone(GROUND, 1, wx));
@@ -430,7 +442,7 @@
       else if (rc === 1) { G.circle(W2 - 18, 22, 9, '#fff0c0'); G.circle(W2 - 18, 22, 7, '#ffd060'); }
       else { G.circle(W2 - 16, 18, 6, '#f0e0ff'); G.circle(W2 - 14, 16, 5, SKIES[2][0]); }
       // 沙漠远处的金字塔
-      const px = 470 - cam * 0.6 - (470 - 470 * 0.6);
+      const px = Math.round(470 - cam * 0.6 - (470 - 470 * 0.6));
       if (px > -40 && px < W2 + 40) {
         for (let j = 0; j < 22; j++) G.rect(px - j, gy - 22 + j, j * 2 + 1, 1, j % 4 ? '#d89850' : '#c08040');
       }

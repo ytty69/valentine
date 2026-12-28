@@ -584,7 +584,7 @@
     function drawBoy() {
       const lose = S.phase === 'lose';
       if (boy.inv > 0 && !lose && Math.floor(S.t * 16) % 2) return;
-      const x = boy.x - S.cam, lean = boy.lean || 0, walking = Math.abs(boy.vx) > 10 && boy.ground;
+      const x = Math.round(boy.x) - S.cam, lean = boy.lean || 0, walking = Math.abs(boy.vx) > 10 && boy.ground;
       ART.drawHero(P.boy, x + lean * 4, boy.y, { ang: lose ? -1.45 : 0.14 * lean, walk: walking || S.phase === 'approach', flip: boy.face < 0, shades: GAME.shades, rose: S.holdRose, tears: S.phase === 'farewell' && S.pt > 6.6 });
       // 天使的护罩：半透明的光罩，边上一圈闪闪的光点
       if (S.shield) {
@@ -695,10 +695,10 @@
         }
 
         // ---- 镜头 ----
-        S.cam = G.clamp(boy.x - G.W * 0.4, 0, Math.max(0, LW - G.W));
+        S.cam = G.clamp(Math.round(boy.x) - Math.round(G.W * 0.4), 0, Math.max(0, LW - G.W));   // 和他的位置一起取整，人物不会左右晃
         if (BOSS) {
           // 战斗时跟着他；开场和结局停在最右边（恶龙和笼子那边）
-          const follow = G.clamp(boy.x - G.W * 0.35, 0, LW - G.W), end = LW - G.W;
+          const follow = G.clamp(Math.round(boy.x) - Math.round(G.W * 0.35), 0, LW - G.W), end = LW - G.W;
           if (S.phase === 'title') S.cam = follow;
           else if (S.phase === 'bossIntro') {
             const p = S.pt, k = p < 1.2 ? p / 1.2 : p < 4.4 ? 1 : Math.max(0, 1 - (p - 4.4) / 1);
@@ -707,7 +707,8 @@
             const tgt = S.phase === 'sacrifice' && S.pt <= 3.2 ? end : follow;   // 献祭的前 3 秒看着她，其余时候跟着他
             // 从上一帧的镜头位置慢慢移过去（上面那行每帧都会把镜头重置到他身上，所以要单独记住）
             if (S.camB == null) S.camB = tgt;
-            S.camB += (tgt - S.camB) * Math.min(1, dt * 4);
+            if (S.phase === 'sacrifice') S.camB += (tgt - S.camB) * Math.min(1, dt * 4);   // 献祭时镜头慢慢平移
+            else S.camB = tgt;                                                               // 其他时候直接跟着他（缓动会让他一抖一抖）
             S.cam = S.camB;
           }
           if (S.phase === 'title' || S.phase === 'bossIntro') S.camB = S.cam;
@@ -1040,7 +1041,7 @@
         }
         for (const f of S.floats) G.text(f.text, f.x, f.y, { color: f.c, align: 'center', shadow: '#1b1433' });
         for (const b of S.bubbles) {
-          if (b.who === 'boy') UI.bubble(b.text, boy.x - S.cam, boy.y - 44);
+          if (b.who === 'boy') UI.bubble(b.text, Math.round(boy.x) - S.cam, boy.y - 44);
           else if (b.who === 'girl') UI.bubble(b.text, Math.min(G.W - 40, girl.x - S.cam - (girl.mode === 'boss' ? 6 : 0)), girl.y - (girl.mode === 'boss' ? 66 : 44));
           else {
             // 恶龙的气泡：不要顶到最上面的血条栏（栏高 30）
