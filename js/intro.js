@@ -89,7 +89,7 @@
       hop('girl', 0.35, 6); hop('boy', 0.35, 6);
       for (let i = 0; i < 8; i++) part({ spr: G.SPR.heartS, x: mid + G.rand(-6, 6), y: gy - 18, vx: G.rand(-12, 12), vy: G.rand(-30, -14), life: 1.3 });
     });
-    at(T.dark, () => A.play('rumble'));
+    at(T.dark, () => { A.play('rumble'); A.stopBgm(); });   // 天一黑，情歌停下
     at(T.dark + 0.9, () => {
       const { W2, gy } = dims();
       float('!', W2 / 2 - 9, gy - 22, '#ffd23f');
@@ -106,6 +106,7 @@
       hop('boy', 0.4, 8);
       for (let i = 0; i < 12; i++) part({ x: W2 / 2 + 9 + G.rand(-6, 6), y: gy - 6, vx: G.rand(-30, 30), vy: G.rand(-40, -10), g: 80, life: 0.7, c: G.pick(['#ff8fb3', '#ffffff', '#6abf5a']) });
     });
+    at(T.grab + 0.5, () => A.startBgm('rush'));   // 她被抓走后换成急促激昂的曲子，一直到标题页
     at(T.chase + 0.2, () => { say('boy', TEXT.shout, 1.8); A.play('jump'); });
     at(T.flyAway + 1.2, () => A.play('roar'));
     events.sort((a, b) => a.t - b.t);
@@ -233,6 +234,7 @@
         if (S.leaving && (S.leaving += dt) > 0.4 && !S.gone) {
           S.gone = true;
           G.resetGame();
+          A.startBgm('love');   // 回到家里：又是那首情歌（唱片机在放）
           G.transition(() => G.Home());
         }
       },
