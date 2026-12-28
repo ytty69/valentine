@@ -11,6 +11,7 @@
     leave: '出发！',
     topiary: '今天是情人节的…\n等着我，\n我一定把你救回来！',
     dog: '汪汪！\n（小狗也很担心她）',
+    map: '墙上贴着一张地图！\n穿过迷雾森林和炎热沙漠\n恶龙城堡就在最东边',
     sofa: '平时她最喜欢\n窝在这里看电视…',
   };
   // 家里的装备：id、名字、在哪找到的那句话、效果（gear 记在 G.GAME 里，出门打恶龙时生效）
@@ -176,6 +177,7 @@
           },
         },
         { id: 'slingshot', gear: true, r: [CAB_X, gy - CAB_H - 9, CAB_W, CAB_H + 9], stand: CAB_STAND, act() { takeGear('slingshot'); } },
+        { id: 'map', r: [CAB_X + 2, gy - 46, 20, 16], stand: CAB_STAND + 12, act() { A.play('blip'); D.open(TEXT.map); } },
         { id: 'dog', r: [DOG_X - 9, gy - 15, 19, 18], stand: DOG_X + 16, act() { S.wag = S.t; A.play('woof'); D.open(TEXT.dog); } },
         { id: 'sofa', r: [102, gy - 18, 24, 18], stand: 118, act() { D.open(TEXT.sofa); A.play('blip'); } },
         { id: 'topiary', r: [TREE_X - 22, gy - 64, 44, 56], stand: TREE_X + 14, act() { D.open(TEXT.topiary); A.play('ding', 5); } },
@@ -311,6 +313,17 @@
         G.rect(qx - 2, qy + 8, 2, 6, '#b07a4c');
       } else G.rect(qx + 10, qy + 10, 1, 2, '#ffd23f');
       G.rect(qx + 14, qy + 10, 1, 2, '#ffd23f');
+      // 柜子上方墙上贴着的地图：左边森林、中间沙漠、右边城堡，红色虚线连过去
+      const mx = X(CAB_X + 3), my = gy - 44;
+      G.rect(mx - 1, my - 1, 20, 14, '#8a5a3c');
+      G.rect(mx, my, 18, 12, '#f3e0b0');
+      G.rect(mx, my + 10, 18, 2, '#e0c890');
+      G.rect(mx + 1, my + 4, 4, 4, '#3e8a3a'); G.rect(mx + 2, my + 3, 2, 1, '#3e8a3a'); G.rect(mx + 2, my + 8, 2, 1, '#3e8a3a');
+      G.rect(mx + 7, my + 5, 4, 3, '#e8b860'); G.rect(mx + 8, my + 4, 2, 1, '#e8b860');
+      G.rect(mx + 13, my + 3, 4, 5, '#5a5070'); G.rect(mx + 13, my + 2, 1, 1, '#5a5070'); G.rect(mx + 16, my + 2, 1, 1, '#5a5070');
+      for (const dx of [5, 7, 9, 11]) G.rect(mx + dx, my + 9, 1, 1, '#e23b4b');
+      G.rect(mx + 14, my + 9, 1, 1, '#e23b4b'); G.rect(mx + 16, my + 9, 1, 1, '#e23b4b'); G.rect(mx + 15, my + 10, 1, 1, '#e23b4b'); G.rect(mx + 15, my + 8, 1, 1, '#e23b4b');
+      G.rect(mx, my - 1, 1, 1, '#ff4d6d'); G.rect(mx + 17, my - 1, 1, 1, '#ff4d6d');
       BOTTLES.forEach(([dx, w, h, c, cap], i) => {
         G.rect(qx + dx, qy - 1 - h, w, h, c);
         G.rect(qx + dx, qy - 1 - h, 1, h, '#ffffff66');
