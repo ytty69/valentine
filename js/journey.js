@@ -38,13 +38,14 @@
 
   // ================= 布局（世界坐标，半分辨率像素） =================
   const WORLD = 740, SPEED = 38, FEET = 3;
-  const FOREST = 80, DESERT = 340, CASTLE = 600;   // 各区域开始的 x
+  const YARD = 150;   // 家门口雪地院子的宽度
+  const FOREST = 150, DESERT = 340, CASTLE = 600;   // 各区域开始的 x
   const CASTLE_X = 676, STOP_X = 664, TRIGGER_X = 640, DRAGON_X = 686;
   const SKIES = [['#7ec8f0', '#a4d8f4', '#cdeefa'], ['#f0a050', '#f6c07a', '#fbe0a8'], ['#2a1042', '#3e1858', '#5a2266']];
   const GROUND = [['#5aa84a', '#7cd06a', '#4a8a3a'], ['#e8c27a', '#f6dca0', '#d8a860'], ['#4a3a5a', '#6a5a7a', '#3a2a4a']];
   const FAR = [['#4f9a5a', '#7cc46a'], ['#e0a860', '#f0c888'], ['#241038', '#3a2050']];
   // 森林里的松树 [x, 宽, 高]、沙漠里的仙人掌 [x, 高]
-  const PINES = [[92, 16, 30], [110, 12, 22], [128, 18, 34], [150, 14, 26], [196, 16, 30], [214, 12, 20], [232, 18, 36], [272, 14, 24], [292, 16, 32], [334, 12, 20]];
+  const PINES = [[164, 14, 26], [180, 12, 22], [196, 16, 30], [214, 12, 20], [232, 18, 36], [272, 14, 24], [292, 16, 32], [334, 12, 20]];
   const CACTI = [[372, 14], [452, 18], [498, 12], [560, 16], [590, 10]];
 
   // 当前位置属于哪块区域：0 森林 / 1 沙漠 / 2 城堡
@@ -89,7 +90,7 @@
     const DRIVE = !!opt.drive;   // 通关后开车回家（自动开，没有操作）
     const WALK = !!opt.walk;     // 隐藏结局：他捧着花一个人走回家
     const AUTO = DRIVE || WALK;
-    const WALK_STOP = 109, PLANT_X = 96;   // 他停下的位置、种花的位置（雪人右边的草地上，不挤）
+    const WALK_STOP = 112, PLANT_X = 96;   // 他停下的位置、种花的位置（院子里雪人右边的小花圃）
     const CAR_STOP = 70;         // 车停在家门口右边
     const A = G.audio, ART = G.ART, P = ART.sprites(), UI = G.UI, GAME = G.GAME;
     const S = {
@@ -391,7 +392,7 @@
       for (const [x, w, h] of PINES) if (vis(x)) G.draw(pines[w + 'x' + h], X(x) - w / 2, gy - h);
       for (const [x, h] of CACTI) if (vis(x)) G.draw(cacti[h], X(x) - 5, gy - h);
       // 森林地上的小蘑菇、石头
-      for (const x of [118, 186, 240, 300]) if (vis(x)) { G.rect(X(x), gy - 3, 3, 2, '#e23b4b'); G.rect(X(x) + 1, gy - 3, 1, 1, '#ffffff'); G.rect(X(x) + 1, gy - 1, 1, 1, '#f3e6c8'); }
+      for (const x of [170, 186, 240, 300]) if (vis(x)) { G.rect(X(x), gy - 3, 3, 2, '#e23b4b'); G.rect(X(x) + 1, gy - 3, 1, 1, '#ffffff'); G.rect(X(x) + 1, gy - 1, 1, 1, '#f3e6c8'); }
       const blink = Math.floor(G.t * 3) % 2;
       for (const it of ITEMS) {
         if (!vis(it.x)) continue;
@@ -479,11 +480,16 @@
         drawBg(cam, d);
         // 家（小木屋）在最左边，门口就是出发点
         // 家的那一段还是雪地
-        if (cam < 90) {
-          G.rect(-cam, gy, 86, H2 - gy, '#f3e8f3');
-          G.rect(-cam, gy, 86, 1, '#ffffff');
-          for (let i = 86; i < 96; i += 2) if (i % 4) G.rect(i - cam, gy, 2, 1, '#ffffff');
+        if (cam < YARD + 12) {
+          G.rect(-cam, gy, YARD, H2 - gy, '#f3e8f3');
+          G.rect(-cam, gy, YARD, 1, '#ffffff');
+          for (let i = YARD; i < YARD + 10; i += 2) if (i % 4) G.rect(i - cam, gy, 2, 1, '#ffffff');
           ART.drawHouse(cam, gy, false);
+          // 院子里的小花圃：一块土 + 白色小围栏
+          const fx = 86 - cam;
+          G.rect(fx, gy + 1, 21, 3, '#6e4630'); G.rect(fx, gy + 1, 21, 1, '#8a5a3c');
+          G.rect(fx - 1, gy - 2, 23, 1, '#ffffff');
+          for (let i = 0; i <= 20; i += 4) { G.rect(fx + i - 1, gy - 4, 2, 7, '#ffffff'); G.rect(fx + i - 1, gy + 2, 2, 1, '#d8c8d8'); }
         }
         drawCastle(cam, gy);
         drawProps(cam, gy);
